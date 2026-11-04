@@ -1,0 +1,13 @@
+node_modules/
+lab/.env
+*.log
+.DS_Store
+docs/superpowers/
+.superpowers/
+# Segredos e tokens locais
+backend/.env
+lab/.token-test.json
+backend/glpiloto.db
+lab/test_oauth.py
+lab/test_session.py
+lab/test_tickets.py
