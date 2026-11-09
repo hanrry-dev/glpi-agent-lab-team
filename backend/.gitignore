@@ -1,0 +1,15 @@
+# Dependências
+node_modules/
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Banco de dados local
+*.db
+*.db-shm
+*.db-wal
+
+# Logs
+*.log
