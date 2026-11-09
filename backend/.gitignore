@@ -13,3 +13,12 @@ node_modules/
 
 # Logs
 *.log
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Testes
+.pytest_cache/
