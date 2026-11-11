@@ -33,6 +33,18 @@ export default function Login({ onLogin }) {
       return;
     }
 
+    const MOCK_USER = "admin";
+    const MOCK_PASS = "123456";
+
+    if (mode === "login") {
+      if (normalizedUsername === MOCK_USER && password === MOCK_PASS) {
+        onLogin(normalizedUsername, "fake-jwt-token-provisorio");
+        return;
+      } else {
+        setError("Usuário ou senha incorretos.");
+      }
+    }
+
     if (mode === "register") {
       if (normalizedUsername.length < 3) {
         setError("O usuário precisa ter pelo menos 3 caracteres.");

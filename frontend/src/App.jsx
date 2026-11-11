@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import "./App.css";
 import Login from "./Login";
@@ -7,6 +6,12 @@ const suggestions = [
   { icon: "▤", text: "Quantos chamados estão abertos?" },
   { icon: "⌕", text: "Como redefinir a senha do e-mail?" },
   { icon: "＋", text: "Quero abrir um chamado" },
+];
+
+const mockChatHistory = [
+  { id: "1", title: "Consulta de Chamados" },
+  { id: "2", title: "Troca de senha de e-mail" },
+  { id: "3", title: "Problema no GLPI" },
 ];
 
 const initialTicket = {
@@ -85,6 +90,9 @@ function App() {
   const [token, setToken] = useState("");
   const [loadingTickets, setLoadingTickets] = useState(false);
   const [glpiError, setGlpiError] = useState("");
+
+  const [activeChatId, setActiveChatId] = useState("1");
+  const [chatHistory, setChatHistory] = useState(mockChatHistory);
 
   const [messages, setMessages] = useState([welcomeMessage]);
   const [input, setInput] = useState("");
@@ -319,11 +327,24 @@ function App() {
   }
 
   function resetChat() {
+    const newChatId = String(Date.now());
+    const newHistoryItem = { id: newChatId, title: "Nova conversa" };
+    
+    setChatHistory([newHistoryItem, ...chatHistory]);
+    setActiveChatId(newChatId);
     setMessages([welcomeMessage]);
     setConfirmed(false);
     setTicket({ ...initialTicket });
     setInput("");
     setGlpiError("");
+  }
+
+  function selectChat(id) {
+    setActiveChatId(id);
+    setMessages([
+      welcomeMessage,
+      { role: "user", text: "Visualizando conversa gravada no histórico..." }
+    ]);
   }
 
   function confirmTicket() {
@@ -361,16 +382,32 @@ function App() {
           </div>
         </div>
 
+      
+        <button className="new-chat" onClick={resetChat}>
+          <span>＋</span> Nova conversa
+        </button>
+
         <div className="demo-badge">
           <span className="status-dot" />
           Integração GLPI
         </div>
 
-        <button className="new-chat" onClick={resetChat}>
-          <span>＋</span> Nova conversa
-        </button>
+        <div className="side-label">HISTÓRICO DE CHATS</div>
 
-        <div className="side-label">EXPERIMENTE</div>
+        <div className="history-list">
+          {chatHistory.map((item) => (
+            <button
+              key={item.id}
+              className={`history-item ${activeChatId === item.id ? "active" : ""}`}
+              onClick={() => selectChat(item.id)}
+            >
+
+              <span className="history-title">{item.title}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="side-label">SUGESTÕES</div>
 
         <div className="suggestion-list">
           {suggestions.map((item) => (
