@@ -1,163 +1,200 @@
-# GLPILoto --- Integração com o GLPI
+# GLPILoto — Integração com o GLPI
 
 ## Resumo
 
-O GLPILoto é uma aplicação com frontend em React/Vite e backend em
-Node.js/Express. Nesta etapa, o projeto foi integrado à API do GLPI para
-consultar chamados reais usando o backend, mantendo a rota de chamados
-locais existente.
+O GLPILoto é uma aplicação com frontend desenvolvido em React/Vite e backend em Python/FastAPI. O sistema permite autenticação de usuários, consulta de chamados locais e integração com a API REST do GLPI.
 
-## O que foi implementado
-
--   Integração do backend com a API REST do GLPI em
-    `backend/src/glpiClient.js`.
--   Tratamento da autenticação e renovação de token necessários para
-    consultar a API.
--   Paginação das consultas ao GLPI.
--   Endpoint protegido por JWT para consultar chamados do GLPI:
-    `GET /api/glpi/tickets`.
--   Retorno dos chamados e de informações de paginação, incluindo
-    `contentRange`.
--   Frontend React consultando o backend e carregando chamados em lotes
-    de até 100, permitindo consultar até 300 chamados no fluxo atual.
--   Tratamento de erros da integração no frontend.
--   Filtros por intenção/status para apresentar contagens de chamados
-    abertos, em atendimento e resolvidos/fechados.
--   Normalização de texto para facilitar o reconhecimento de perguntas
-    com ou sem acentos.
--   Configuração do `.gitignore` para excluir credenciais, tokens,
-    dependências e o banco local.
-
-## Arquitetura atual
-
-``` text
-Frontend React + Vite
-        |
-        | requisição autenticada com JWT
-        v
-Backend Node.js + Express
-        |
-        | autenticação e requisição à API REST
-        v
-API do GLPI
-```
-
-O backend também mantém a integração com o banco SQLite local para as
-funcionalidades existentes da aplicação.
+O backend Python é responsável pela autenticação, comunicação com o GLPI e disponibilização dos endpoints utilizados pelo frontend.
 
 ## Tecnologias
 
--   React
--   Vite
--   Node.js
--   Express
--   SQLite
--   API REST do GLPI
--   JWT para proteger a rota do backend
+- React
+- Vite
+- Python
+- FastAPI
+- Uvicorn
+- SQLite
+- HTTPX
+- API REST do GLPI
+- JWT para autenticação
 
-## Endpoint adicionado
+## Arquitetura
 
-### `GET /api/glpi/tickets`
+```text
+Frontend React + Vite
+        |
+        | Requisições HTTP com JWT
+        v
+Backend Python + FastAPI
+        |
+        +---- SQLite (usuários e chamados locais)
+        |
+        +---- API REST do GLPI
+```
 
-Consulta os chamados do GLPI através do backend. A rota é protegida pela
-autenticação JWT já usada pela aplicação.
+## Estrutura do backend
 
-A resposta inclui a lista de chamados e metadados de paginação, como
-`contentRange`. Em caso de falha na comunicação/autenticação com o GLPI,
-o backend retorna um erro de integração em vez de tratar a consulta como
-bem-sucedida.
+```text
+backend/
+├── app/
+│   ├── __init__.py
+│   ├── auth.py
+│   ├── database.py
+│   ├── glpi_client.py
+│   ├── main.py
+│   └── security.py
+├── requirements.txt
+├── .env.example
+└── .env
+```
 
-> A rota local `GET /api/tickets` continua sendo distinta e atende aos
-> dados locais da aplicação.
+## Configuração do ambiente
 
-## Configuração local
+### 1. Pré-requisitos
 
-### Backend
+- Python 3.10 ou superior
+- Node.js e npm
+- Git
 
-1.  Entre na pasta `backend`.
+### 2. Clonar o projeto
 
-2.  Instale as dependências:
+```bash
+git clone <URL_DO_REPOSITORIO>
+cd glpi-agent-lab-team
+```
 
-    ``` bash
-    npm install
-    ```
+### 3. Configurar o backend
 
-3.  Crie o arquivo `backend/.env` localmente com as variáveis de
-    configuração exigidas pelo código de integração com o GLPI.
+Crie e ative um ambiente virtual na raiz do projeto:
 
-4.  Preencha os valores com credenciais próprias do ambiente de
-    desenvolvimento. **Não coloque senhas, tokens ou segredos no
-    GitHub.**
+**Windows — Git Bash:**
 
-5.  Inicie o backend usando o script definido em `backend/package.json`.
+```bash
+python -m venv .venv
+source .venv/Scripts/activate
+```
 
-### Frontend
+Instale as dependências:
 
-1.  Entre na pasta `frontend`.
+```bash
+pip install -r backend/requirements.txt
+```
 
-2.  Instale as dependências:
+Crie o arquivo `backend/.env` utilizando o `.env.example` como referência.
 
-    ``` bash
-    npm install
-    ```
+As variáveis necessárias são:
 
-3.  Inicie o servidor de desenvolvimento usando o script definido em
-    `frontend/package.json`.
+```env
+JWT_SECRET=seu_segredo_jwt
+GLPI_BASE_URL=http://localhost:8080
+GLPI_CLIENT_ID=seu_client_id
+GLPI_CLIENT_SECRET=seu_client_secret
+GLPI_USERNAME=seu_usuario
+GLPI_PASSWORD=sua_senha
+GLPI_SCOPE=api
+GLPI_TIMEOUT=15000
+```
 
-4.  Confirme que o backend está acessível no endereço configurado para o
-    frontend.
+Preencha os valores de acordo com o ambiente GLPI utilizado. Não compartilhe credenciais, tokens ou segredos no GitHub.
 
-> Os comandos exatos de inicialização podem variar conforme os scripts
-> presentes nos respectivos `package.json`.
+### 4. Iniciar o backend
 
-## Segurança e arquivos locais
+Na raiz do projeto, com o ambiente virtual ativado:
 
-Os arquivos abaixo são locais e não devem ser enviados ao repositório:
+```bash
+python -m uvicorn backend.app.main:app --reload --port 3000
+```
 
--   `backend/.env`
--   `lab/.env`
--   `lab/.token-test.json`
--   `backend/glpiloto.db`
--   `node_modules/`
--   arquivos de log e outros segredos
+A API ficará disponível em:
 
-O `.gitignore` da raiz contém regras para excluir os segredos e
-artefatos locais listados acima. Antes de cada commit, confira:
+`http://127.0.0.1:3000`
 
-``` bash
+A documentação interativa do FastAPI poderá ser acessada em:
+
+`http://127.0.0.1:3000/docs`
+
+### 5. Configurar e iniciar o frontend
+
+Em outro terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Acesse o endereço informado pelo Vite no terminal.
+
+Certifique-se de que o frontend esteja configurado para se comunicar com o backend na porta 3000.
+
+## Endpoints disponíveis
+
+### Autenticação
+
+| Método | Endpoint | Descrição |
+|---|---|---|
+| POST | `/api/auth/register` | Cadastro de usuário |
+| POST | `/api/auth/login` | Autenticação e geração de JWT |
+
+### Chamados locais
+
+| Método | Endpoint | Descrição |
+|---|---|---|
+| GET | `/api/tickets` | Consulta chamados armazenados no SQLite |
+
+### Integração com GLPI
+
+| Método | Endpoint | Descrição |
+|---|---|---|
+| GET | `/api/glpi/tickets` | Consulta chamados da API do GLPI |
+
+A rota `/api/glpi/tickets` exige autenticação JWT.
+
+Parâmetros de paginação:
+
+- `start`: posição inicial da consulta (padrão: 0).
+- `limit`: quantidade de chamados por página (padrão: 20, máximo: 100).
+
+Exemplo:
+
+```http
+GET /api/glpi/tickets?start=0&limit=5
+```
+
+A resposta contém os chamados e o campo `contentRange`, utilizado para informar os dados de paginação.
+
+## Banco de dados
+
+O projeto utiliza SQLite para armazenar usuários e chamados locais.
+
+O banco é inicializado automaticamente pelo backend, por meio do módulo `database.py`, e o arquivo `glpiloto.db` é criado localmente.
+
+## Segurança
+
+- As senhas dos usuários são armazenadas com hash bcrypt.
+- A autenticação utiliza tokens JWT.
+- A rota de consulta ao GLPI exige autenticação.
+- As credenciais de integração são configuradas por variáveis de ambiente.
+- Arquivos `.env`, bancos locais e ambientes virtuais não devem ser enviados ao repositório.
+
+Antes de realizar commits, verifique:
+
+```bash
 git status
 git diff --cached --check
 ```
 
-Também revise os arquivos preparados para garantir que não contenham
-credenciais ou tokens.
+## Limitações conhecidas
 
-## Limitações conhecidas nesta etapa
-
--   A criação de chamados reais no GLPI ainda não foi implementada.
--   A base de conhecimento e algumas funcionalidades de demonstração
-    continuam sendo demonstrativas.
--   A contagem de chamados depende dos nomes de status retornados pelo
-    ambiente GLPI; novos status podem exigir ajustes na classificação.
--   Os scripts de teste de API em `lab/test_oauth.py`,
-    `lab/test_session.py` e `lab/test_tickets.py` ficaram fora do commit
-    desta etapa e precisam de revisão antes de serem compartilhados.
-
-## Próximos passos sugeridos
-
-1.  Implementar a consulta de um chamado específico pelo ID.
-2.  Exibir detalhes do chamado, como título, status, prioridade e data
-    de abertura.
-3.  Implementar a criação de chamados reais no GLPI, com validação de
-    campos e permissões.
-4.  Revisar os testes de integração e documentar como executá-los sem
-    expor credenciais.
-5.  Melhorar a validação de erros e a documentação das variáveis de
-    ambiente.
+- A criação de chamados reais no GLPI ainda não foi implementada.
+- A base de conhecimento e algumas funcionalidades de demonstração continuam sendo demonstrativas.
+- A classificação dos chamados depende dos status retornados pelo ambiente GLPI.
+- A integração deve ser configurada com credenciais e permissões válidas no GLPI.
 
 ## Estado desta entrega
 
-A integração de consulta de chamados foi testada no ambiente de
-desenvolvimento: o frontend conseguiu buscar dados reais através do
-backend, e o fluxo de contagem por status foi validado. A branch de
-trabalho usada nesta entrega é `feat/frontend-glpiloto`.
+O backend Python/FastAPI foi implementado e testado no ambiente de desenvolvimento.
+
+Foram realizados testes de cadastro e autenticação de usuários, geração e validação de JWT, consulta de chamados do GLPI com paginação e comunicação com o frontend React.
+
+A implementação está disponível na branch `refactor/backend-python-anttony` para revisão e integração com a branch principal.
