@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+bcrypt
+PyJWT
+python-dotenv
+httpx
+python-multipart
