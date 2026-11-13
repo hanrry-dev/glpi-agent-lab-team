@@ -107,12 +107,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   justify-content: center;
   gap: 8px;
   width: 100%;
-  margin-top: 20px;
-  padding: 12px;
+  margin-top: 10px;
+  padding: 5px;
   color: #fff1e5;
   background: #2a211b;
   border: 1px solid #64412c;
-  border-radius: 9px;
+  border-radius: 60px;
   text-align: center;
   font-size: 13px;
   font-weight: 600;
@@ -741,4 +741,25 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .input-shortcut {
     display: none;
   }
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #252f3e;
+  border-radius: 10px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--orange);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #252f3e transparent;
 }
