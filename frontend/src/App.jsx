@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import "./App.css";
 import Login from "./Login";
@@ -9,19 +8,73 @@ const suggestions = [
   { icon: "＋", text: "Quero abrir um chamado" },
 ];
 
-const initialTicket = {
-  title: "Acesso ao e-mail corporativo",
-  category: "Software",
-  description: "Não consigo acessar minha conta de e-mail.",
-  urgency: "Média",
-};
-
 const welcomeMessage = {
   role: "assistant",
   type: "welcome",
   text: "Olá! Sou o GLPILoto, seu assistente de suporte de TI.",
   detail:
     "Posso ajudar com procedimentos, consultas de chamados e solicitações de suporte.",
+};
+
+const mockChatHistory = [
+  {
+    id: "1",
+    title: "Consulta de Chamados",
+    messages: [
+      { role: "user", text: "Quantos chamados estão abertos?" },
+      {
+        role: "assistant",
+        type: "stats",
+        title: "Resumo real dos chamados",
+        description: "Dados consultados no GLPI.",
+        stats: [
+          { label: "Abertos", value: "3" },
+          { label: "Em atendimento", value: "1" },
+          { label: "Resolvidos/fechados", value: "5" },
+        ],
+        source: "Dados reais do GLPI",
+      },
+    ],
+  },
+  {
+    id: "2",
+    title: "Troca de senha de e-mail",
+    messages: [
+      { role: "user", text: "Como redefinir a senha do e-mail?" },
+      {
+        role: "assistant",
+        type: "article",
+        title: "Como redefinir a senha do e-mail",
+        steps: [
+          "Acesse o portal de recuperação de senha da sua organização.",
+          "Informe seu e-mail corporativo.",
+          "Siga as instruções recebidas para criar uma nova senha.",
+          "Se não conseguir concluir, solicite suporte à equipe de TI.",
+        ],
+        source: "Artigo demonstrativo — Base de conhecimento",
+      },
+    ],
+  },
+  {
+    id: "3",
+    title: "Problema no GLPI",
+    messages: [
+      { role: "user", text: "Quero abrir um chamado" },
+      {
+        role: "assistant",
+        type: "ticket",
+        title: "Prévia do chamado",
+        description: "Confira os dados antes de confirmar.",
+      },
+    ],
+  },
+];
+
+const initialTicket = {
+  title: "Acesso ao e-mail corporativo",
+  category: "Software",
+  description: "Não consigo acessar minha conta de e-mail.",
+  urgency: "Média",
 };
 
 function normalizeText(value = "") {
@@ -86,7 +139,10 @@ function App() {
   const [loadingTickets, setLoadingTickets] = useState(false);
   const [glpiError, setGlpiError] = useState("");
 
+  const [chatHistory, setChatHistory] = useState(mockChatHistory);
+  const [activeChatId, setActiveChatId] = useState(null); 
   const [messages, setMessages] = useState([welcomeMessage]);
+
   const [input, setInput] = useState("");
   const [ticket, setTicket] = useState(initialTicket);
   const [confirmed, setConfirmed] = useState(false);
@@ -176,10 +232,11 @@ function App() {
 
     setInput("");
 
-    setMessages((current) => [
-      ...current,
+    const newMessagesUser = [
+      ...messages,
       { role: "user", text: question },
-    ]);
+    ];
+    setMessages(newMessagesUser);
 
     const normalized = normalizeText(question);
 
@@ -207,18 +264,18 @@ function App() {
     if (asksForStats) {
       const tickets = await fetchGlpiTickets();
 
+      let updatedMessages = [...newMessagesUser];
+
       if (!Array.isArray(tickets)) {
-        setMessages((current) => [
-          ...current,
-          {
-            role: "assistant",
-            type: "notice",
-            title: "Não foi possível consultar o GLPI",
-            description:
-              tickets?.error ||
-              "Verifique se o backend está rodando e se sua sessão continua válida.",
-          },
-        ]);
+        updatedMessages.push({
+          role: "assistant",
+          type: "notice",
+          title: "Não foi possível consultar o GLPI",
+          description:
+            tickets?.error ||
+            "Verifique se o backend está rodando e se sua sessão continua válida.",
+        });
+        setMessages(updatedMessages);
         return;
       }
 
@@ -295,35 +352,49 @@ function App() {
         ];
       }
 
-      setMessages((current) => [
-        ...current,
-        {
-          role: "assistant",
-          type: "stats",
-          title,
-          description: `Dados consultados no GLPI. Total consultado: ${tickets.length} chamados.`,
-          stats,
-          source: "Dados reais do GLPI",
-        },
-      ]);
+      updatedMessages.push({
+        role: "assistant",
+        type: "stats",
+        title,
+        description: `Dados consultados no GLPI. Total consultado: ${tickets.length} chamados.`,
+        stats,
+        source: "Dados reais do GLPI",
+      });
 
+      setMessages(updatedMessages);
       return;
     }
 
     const answer = getAnswer(question);
-
-    setMessages((current) => [
-      ...current,
-      { role: "assistant", ...answer },
-    ]);
+    const updatedMessages = [...newMessagesUser, { role: "assistant", ...answer }];
+    setMessages(updatedMessages);
   }
 
   function resetChat() {
+    const newChatId = String(Date.now());
+    const newHistoryItem = { 
+      id: newChatId, 
+      title: "Nova conversa",
+      messages: [welcomeMessage] 
+    };
+    
+    setChatHistory([newHistoryItem, ...chatHistory]);
+    setActiveChatId(newChatId);
     setMessages([welcomeMessage]);
     setConfirmed(false);
     setTicket({ ...initialTicket });
     setInput("");
     setGlpiError("");
+  }
+
+  function selectChat(id) {
+    const selected = chatHistory.find((item) => item.id === id);
+    if (selected) {
+      setActiveChatId(id);
+      setMessages(selected.messages);
+      setConfirmed(false);
+      setGlpiError("");
+    }
   }
 
   function confirmTicket() {
@@ -361,16 +432,30 @@ function App() {
           </div>
         </div>
 
+        <button className="new-chat" onClick={resetChat}>
+          <span>＋</span> Nova conversa
+        </button>
+
         <div className="demo-badge">
           <span className="status-dot" />
           Integração GLPI
         </div>
 
-        <button className="new-chat" onClick={resetChat}>
-          <span>＋</span> Nova conversa
-        </button>
+        <div className="side-label">HISTÓRICO DE CHATS</div>
 
-        <div className="side-label">EXPERIMENTE</div>
+        <div className="history-list">
+          {chatHistory.map((item) => (
+            <button
+              key={item.id}
+              className={`history-item ${activeChatId === item.id ? "active" : ""}`}
+              onClick={() => selectChat(item.id)}
+            >
+              <span className="history-title">{item.title}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="side-label">SUGESTÕES</div>
 
         <div className="suggestion-list">
           {suggestions.map((item) => (
