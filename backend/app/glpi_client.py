@@ -166,6 +166,58 @@ async def glpi_request(path, retry=True):
     }
 
 
+async def glpi_post(path, payload, retry=True):
+    global cached_token, token_expires_at
+
+    token = await get_token()
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=get_timeout()
+        ) as client:
+            response = await client.post(
+                f"{GLPI_BASE_URL}/api.php/v2{path}",
+                json=payload,
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Accept": "application/json",
+                    "Content-Type": "application/json",
+                },
+            )
+    except httpx.RequestError as exc:
+        raise GLPIError(
+            "Não foi possível enviar os dados ao GLPI."
+        ) from exc
+
+    if response.status_code == 401 and retry:
+        cached_token = None
+        token_expires_at = 0
+        await get_token(force_refresh=True)
+        return await glpi_post(path, payload, retry=False)
+
+    if response.status_code >= 400 and response.status_code != 206:
+        raise GLPIError(
+            f"A API do GLPI retornou HTTP {response.status_code}.",
+            response.status_code,
+        )
+
+    if not response.content:
+        data = None
+    else:
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise GLPIError(
+                "O GLPI retornou uma resposta JSON inválida.",
+                response.status_code,
+            ) from exc
+
+    return {
+        "data": data,
+        "contentRange": response.headers.get("content-range"),
+    }
+
+
 async def list_tickets(start=0, limit=20):
     safe_start = max(0, int(start))
     safe_limit = min(100, max(1, int(limit)))
