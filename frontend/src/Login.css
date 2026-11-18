@@ -97,7 +97,7 @@
   padding: 14px 15px;
   margin-bottom: 21px;
   background: #0b1220;
-  border: 1px solid #303d50;
+  border: 1px solid #5a6b83;
   border-radius: 10px;
   color: #f8fafc;
   font-size: 14px;
@@ -106,7 +106,7 @@
 }
 
 .login-form input::placeholder {
-  color: #64748b;
+  color: #7d8ca1;
 }
 
 .login-form input:focus {
@@ -124,7 +124,7 @@
   border: none;
   border-radius: 10px;
   background: #f97316;
-  color: #fff;
+  color: #1c0f05;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -149,8 +149,8 @@
 .login-footer {
   margin: 28px 0 0;
   text-align: center;
-  color: #64748b;
-  font-size: 11px;
+  color: #7d8ca1;
+  font-size: 12px;
 }
 
 .login-footer span {
@@ -161,6 +161,11 @@
 @media (max-width: 480px) {
   .login-card {
     padding: 34px 24px 24px;
+  }
+
+  /* 16px evita o zoom automático do iOS ao focar um campo */
+  .login-form input {
+    font-size: 1rem;
   }
 }
 
@@ -200,4 +205,35 @@
   color: #16a34a;
   font-size: 14px;
   line-height: 1.5;
+}
+
+.password-field {
+  position: relative;
+  margin-bottom: 21px;
+}
+
+.password-field input {
+  margin-bottom: 0;
+  padding-right: 56px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+}
+
+.password-toggle:hover,
+.password-toggle[aria-pressed="true"] {
+  color: #f8fafc;
 }

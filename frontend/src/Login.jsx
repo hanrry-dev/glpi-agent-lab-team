@@ -1,5 +1,6 @@
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { IconEye, IconEyeOff } from "./Icons";
 import "./Login.css";
 
 const API_URL = "http://localhost:3000/api/auth";
@@ -12,6 +13,10 @@ export default function Login({ onLogin }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const usernameRef = useRef(null);
+  const passwordRef = useRef(null);
+  const confirmRef = useRef(null);
 
   function changeMode(newMode) {
     setMode(newMode);
@@ -19,6 +24,7 @@ export default function Login({ onLogin }) {
     setSuccess("");
     setPassword("");
     setConfirmPassword("");
+    setShowPassword(false);
   }
 
   async function handleSubmit(event) {
@@ -30,6 +36,7 @@ export default function Login({ onLogin }) {
 
     if (!normalizedUsername || !password) {
       setError("Preencha o usuário e a senha.");
+      (normalizedUsername ? passwordRef : usernameRef).current?.focus();
       return;
     }
 
@@ -48,16 +55,19 @@ export default function Login({ onLogin }) {
     if (mode === "register") {
       if (normalizedUsername.length < 3) {
         setError("O usuário precisa ter pelo menos 3 caracteres.");
+        usernameRef.current?.focus();
         return;
       }
 
       if (password.length < 8) {
         setError("A senha precisa ter pelo menos 8 caracteres.");
+        passwordRef.current?.focus();
         return;
       }
 
       if (password !== confirmPassword) {
         setError("As senhas não coincidem.");
+        confirmRef.current?.focus();
         return;
       }
     }
@@ -146,11 +156,13 @@ export default function Login({ onLogin }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="login-form">
+        <form onSubmit={handleSubmit} className="login-form" noValidate>
           <label htmlFor="username">Usuário</label>
           <input
             id="username"
+            ref={usernameRef}
             type="text"
+            aria-describedby={error ? "login-feedback" : undefined}
             placeholder="Digite seu usuário"
             value={username}
             onChange={(event) => setUsername(event.target.value)}
@@ -160,25 +172,40 @@ export default function Login({ onLogin }) {
           />
 
           <label htmlFor="password">Senha</label>
-          <input
-            id="password"
-            type="password"
-            placeholder={
-              isRegister ? "Crie uma senha com 8 caracteres ou mais" : "Digite sua senha"
-            }
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoComplete={isRegister ? "new-password" : "current-password"}
-            minLength={isRegister ? 8 : undefined}
-            required
-          />
+          <div className="password-field">
+            <input
+              id="password"
+              ref={passwordRef}
+              type={showPassword ? "text" : "password"}
+              placeholder={
+                isRegister ? "Crie uma senha com 8 caracteres ou mais" : "Digite sua senha"
+              }
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete={isRegister ? "new-password" : "current-password"}
+              minLength={isRegister ? 8 : undefined}
+              aria-describedby={error ? "login-feedback" : undefined}
+              required
+            />
+            <button
+              type="button"
+              className="password-toggle"
+              onClick={() => setShowPassword((visible) => !visible)}
+              aria-label="Mostrar senha"
+              aria-pressed={showPassword}
+            >
+              {showPassword ? <IconEyeOff /> : <IconEye />}
+            </button>
+          </div>
 
           {isRegister && (
             <>
               <label htmlFor="confirm-password">Confirmar senha</label>
               <input
                 id="confirm-password"
-                type="password"
+                ref={confirmRef}
+                type={showPassword ? "text" : "password"}
+                aria-describedby={error ? "login-feedback" : undefined}
                 placeholder="Digite a senha novamente"
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
@@ -190,7 +217,7 @@ export default function Login({ onLogin }) {
           )}
 
           {error && (
-            <p className="login-error" role="alert">
+            <p className="login-error" id="login-feedback" role="alert">
               {error}
             </p>
           )}

@@ -1,11 +1,22 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  IconAlert,
+  IconClose,
+  IconInfo,
+  IconList,
+  IconLogout,
+  IconMenu,
+  IconPlus,
+  IconSearch,
+  IconSend,
+} from "./Icons";
 import "./App.css";
 import Login from "./Login";
 
 const suggestions = [
-  { icon: "▤", text: "Quantos chamados estão abertos?" },
-  { icon: "⌕", text: "Como redefinir a senha do e-mail?" },
-  { icon: "＋", text: "Quero abrir um chamado" },
+  { Icon: IconList, text: "Quantos chamados estão abertos?" },
+  { Icon: IconSearch, text: "Como redefinir a senha do e-mail?" },
+  { Icon: IconPlus, text: "Quero abrir um chamado" },
 ];
 
 const welcomeMessage = {
@@ -147,6 +158,46 @@ function App() {
   const [ticket, setTicket] = useState(initialTicket);
   const [confirmed, setConfirmed] = useState(false);
 
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const panelRef = useRef(null);
+  const inputRef = useRef(null);
+  const menuButtonRef = useRef(null);
+  const closeButtonRef = useRef(null);
+
+  // Rola até a última mensagem sempre que a conversa muda (ou o indicador aparece).
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    panel.scrollTo({ top: panel.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
+  }, [messages, loadingTickets]);
+
+  // Menu lateral no celular: foco vai para dentro ao abrir; Esc fecha e devolve o foco ao botão.
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    closeButtonRef.current?.focus();
+    function onKeyDown(event) {
+      if (event.key === "Escape") {
+        setSidebarOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sidebarOpen]);
+
+  function closeSidebar() {
+    setSidebarOpen(false);
+    menuButtonRef.current?.focus();
+  }
+
+  function focusInput() {
+    // Em telas de toque, focar o campo abriria o teclado a cada resposta.
+    if (window.matchMedia("(pointer: fine)").matches) {
+      inputRef.current?.focus();
+    }
+  }
+
   async function fetchGlpiTickets() {
     setLoadingTickets(true);
     setGlpiError("");
@@ -226,6 +277,11 @@ function App() {
   }
 
   async function sendMessage(value = input) {
+    await processMessage(value);
+    focusInput();
+  }
+
+  async function processMessage(value) {
     const question = value.trim();
 
     if (!question || loadingTickets) return;
@@ -419,21 +475,41 @@ function App() {
   }
 
   return (
-    <main className="app-shell">
-      <aside className="sidebar">
+    <div className="app-shell">
+      <aside
+        className={`sidebar ${sidebarOpen ? "open" : ""}`}
+        id="sidebar"
+        aria-label="Menu lateral"
+      >
         <div className="brand">
-          <div className="brand-icon">G</div>
+          <div className="brand-icon" aria-hidden="true">G</div>
 
           <div>
             <strong>
               GLPI<span>Loto</span>
             </strong>
-            <small>IT SUPPORT ASSISTANT</small>
+            <small lang="en">IT SUPPORT ASSISTANT</small>
           </div>
+
+          <button
+            type="button"
+            className="sidebar-close"
+            ref={closeButtonRef}
+            onClick={closeSidebar}
+            aria-label="Fechar menu"
+          >
+            <IconClose />
+          </button>
         </div>
 
-        <button className="new-chat" onClick={resetChat}>
-          <span>＋</span> Nova conversa
+        <button
+          className="new-chat"
+          onClick={() => {
+            resetChat();
+            closeSidebar();
+          }}
+        >
+          <IconPlus size={16} /> Nova conversa
         </button>
 
         <div className="demo-badge">
@@ -448,7 +524,11 @@ function App() {
             <button
               key={item.id}
               className={`history-item ${activeChatId === item.id ? "active" : ""}`}
-              onClick={() => selectChat(item.id)}
+              aria-current={activeChatId === item.id ? "true" : undefined}
+              onClick={() => {
+                selectChat(item.id);
+                closeSidebar();
+              }}
             >
               <span className="history-title">{item.title}</span>
             </button>
@@ -462,17 +542,22 @@ function App() {
             <button
               className="side-suggestion"
               key={item.text}
-              onClick={() => sendMessage(item.text)}
+              onClick={() => {
+                sendMessage(item.text);
+                closeSidebar();
+              }}
               disabled={loadingTickets}
             >
-              <span className="suggestion-icon">{item.icon}</span>
+              <span className="suggestion-icon">
+                <item.Icon size={16} />
+              </span>
               <span>{item.text}</span>
             </button>
           ))}
         </div>
 
         <div className="sidebar-bottom">
-          <div className="profile-avatar">
+          <div className="profile-avatar" aria-hidden="true">
             {username.slice(0, 2).toUpperCase()}
           </div>
 
@@ -489,14 +574,32 @@ function App() {
             title="Sair da conta"
             aria-label="Sair da conta"
           >
-            ↪
+            <IconLogout size={18} />
           </button>
         </div>
       </aside>
 
-      <section className="chat-panel">
+      <div
+        className={`sidebar-backdrop ${sidebarOpen ? "open" : ""}`}
+        onClick={closeSidebar}
+        aria-hidden="true"
+      />
+
+      <main className="chat-panel" ref={panelRef}>
         <header className="topbar">
-          <div>
+          <button
+            type="button"
+            className="menu-button"
+            ref={menuButtonRef}
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Abrir menu"
+            aria-expanded={sidebarOpen}
+            aria-controls="sidebar"
+          >
+            <IconMenu />
+          </button>
+
+          <div className="topbar-title">
             <div className="breadcrumb">
               Workspace <span>/</span> Assistente
             </div>
@@ -506,12 +609,14 @@ function App() {
 
           <div className="connection-status">
             <span className="status-dot" />
-            {loadingTickets ? "Consultando GLPI..." : "Backend conectado"}
+            <span className="status-text">
+              {loadingTickets ? "Consultando GLPI..." : "Backend conectado"}
+            </span>
           </div>
         </header>
 
         <div className="demo-banner">
-          <span className="banner-icon">ⓘ</span>
+          <span className="banner-icon"><IconInfo size={18} /></span>
 
           <div>
             <strong>Consulta de chamados integrada</strong>
@@ -524,7 +629,7 @@ function App() {
 
         {glpiError && (
           <div className="demo-banner" role="alert">
-            <span className="banner-icon">!</span>
+            <span className="banner-icon"><IconAlert size={18} /></span>
             <div>
               <strong>Erro na consulta do GLPI</strong>
               <p>{glpiError}</p>
@@ -541,7 +646,7 @@ function App() {
               key={index}
             >
               {message.role === "assistant" && (
-                <div className="bot-avatar">G</div>
+                <div className="bot-avatar" aria-hidden="true">G</div>
               )}
 
               <div className="message-content">
@@ -571,7 +676,7 @@ function App() {
                               onClick={() => sendMessage(item.text)}
                               disabled={loadingTickets}
                             >
-                              <span>{item.icon}</span> {item.text}
+                              <item.Icon size={15} /> {item.text}
                             </button>
                           ))}
                         </div>
@@ -593,7 +698,7 @@ function App() {
                         </div>
 
                         <div className="source-chip">
-                          ▤ {message.source}
+                          <IconList size={14} /> {message.source}
                         </div>
                       </>
                     )}
@@ -609,7 +714,7 @@ function App() {
                         </ol>
 
                         <div className="source-chip">
-                          ▤ {message.source}
+                          <IconList size={14} /> {message.source}
                         </div>
                       </>
                     )}
@@ -737,6 +842,23 @@ function App() {
               </div>
             </div>
           ))}
+
+          {loadingTickets && (
+            <div className="message-row">
+              <div className="bot-avatar" aria-hidden="true">G</div>
+              <div className="message-content">
+                <div className="message-author">
+                  GLPILoto <span>Assistente</span>
+                </div>
+                <div className="typing" role="status">
+                  <span className="typing-dots" aria-hidden="true">
+                    <i /><i /><i />
+                  </span>
+                  <span>Consultando o GLPI…</span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         <form
@@ -748,6 +870,7 @@ function App() {
         >
           <div className="input-wrap">
             <input
+              ref={inputRef}
               value={input}
               onChange={(event) => setInput(event.target.value)}
               placeholder={
@@ -756,28 +879,30 @@ function App() {
                   : "Pergunte algo ao GLPILoto..."
               }
               aria-label="Mensagem para o GLPILoto"
-              disabled={loadingTickets}
+              aria-busy={loadingTickets}
             />
 
-            <span className="input-shortcut">Enter ↵</span>
-          </div>
+            <span className="input-shortcut" aria-hidden="true">
+              Enter ↵
+            </span>
 
-          <button
-            className="send-button"
-            type="submit"
-            aria-label="Enviar mensagem"
-            disabled={loadingTickets}
-          >
-            ↑
-          </button>
+            <button
+              className="send-button"
+              type="submit"
+              aria-label="Enviar mensagem"
+              disabled={loadingTickets}
+            >
+              <IconSend size={20} />
+            </button>
+          </div>
 
           <p>
             O GLPILoto pode cometer erros. Confira as informações antes de
             agir.
           </p>
         </form>
-      </section>
-    </main>
+      </main>
+    </div>
   );
 }
 
