@@ -15,6 +15,10 @@
   --muted: #8793a6;
   --orange: #ff8b36;
   --orange-light: #ffb36d;
+  --fs-xs: 0.75rem; /* 12px: metadados e rótulos */
+  --fs-sm: 0.8125rem; /* 13px: controles e listas */
+  --fs-md: 0.9375rem; /* 15px: texto das mensagens */
+  --fs-lg: 1rem; /* 16px: títulos de card */
 }
 
 * {
@@ -48,7 +52,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 
 .sidebar {
-  width: 265px;
+  width: 280px;
   flex-shrink: 0;
   height: 100vh;
   display: flex;
@@ -97,8 +101,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   display: block;
   margin-top: 3px;
   color: #7e8a9d;
-  font-size: 9px;
-  letter-spacing: 1.6px;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.8px;
 }
 
 .new-chat {
@@ -108,13 +112,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   gap: 8px;
   width: 100%;
   margin-top: 10px;
-  padding: 5px;
+  padding: 10px;
   color: #fff1e5;
   background: #2a211b;
   border: 1px solid #64412c;
   border-radius: 60px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   transition: all 150ms ease;
 }
@@ -124,9 +128,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   border-color: var(--orange);
 }
 
-.new-chat span {
+.new-chat svg {
   color: var(--orange);
-  font-size: 18px;
 }
 
 .demo-badge, .connection-status {
@@ -134,7 +137,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   align-items: center;
   gap: 8px;
   color: #b8c2d1;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
 .demo-badge {
@@ -158,9 +161,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .side-label {
   margin: 20px 6px 10px;
   color: #758196;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   font-weight: 700;
-  letter-spacing: 1.5px;
+  letter-spacing: 1px;
 }
 
 .history-list, .suggestion-list {
@@ -179,7 +182,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   border: 1px solid transparent;
   border-radius: 8px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   cursor: pointer;
   transition: all 120ms ease;
 }
@@ -222,7 +225,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   border: 1px solid transparent;
   border-radius: 8px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   line-height: 1.4;
 }
 
@@ -233,8 +236,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 
 .suggestion-icon {
+  display: flex;
   color: var(--orange);
-  font-size: 16px;
 }
 
 .sidebar-bottom {
@@ -254,7 +257,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   border-radius: 10px;
   background: #263449;
   color: #cbd9eb;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 
@@ -265,20 +268,24 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 
 .profile-text strong {
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 .profile-text small {
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--fs-xs);
 }
 
 .logout-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   background: transparent;
   border: none;
+  border-radius: 8px;
   color: var(--muted);
-  font-size: 16px;
-  padding: 4px;
 }
 
 .logout-button:hover {
@@ -307,7 +314,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .breadcrumb {
   margin-bottom: 7px;
   color: #77859a;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
 .breadcrumb span {
@@ -343,19 +350,19 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 
 .banner-icon {
+  display: flex;
   color: var(--orange-light);
-  font-size: 18px;
 }
 
 .demo-banner strong {
   color: #ffd0a7;
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 .demo-banner p {
   margin: 4px 0 0;
   color: #c3a991;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   line-height: 1.6;
 }
 
@@ -400,19 +407,19 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   gap: 9px;
   margin: 4px 0 10px;
   color: #e8edf5;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 700;
 }
 
 .message-author span {
   color: #8d99aa;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   font-weight: 400;
 }
 
 .bot-message {
   color: #b9c4d3;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.8;
 }
 
@@ -428,7 +435,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .bot-message h3 {
   margin: 0 0 7px;
   color: #f0f4fa;
-  font-size: 15px;
+  font-size: var(--fs-lg);
 }
 
 .bot-message p {
@@ -438,7 +445,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .welcome-hint {
   margin-top: 23px;
   color: #e4eaf3;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -450,17 +457,21 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 
 .inline-suggestions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
   padding: 10px 12px;
   color: #cbd5e3;
   background: #131d2a;
   border: 1px solid #2a3748;
   border-radius: 9px;
   text-align: left;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
-.inline-suggestions button span {
-  margin-right: 5px;
+.inline-suggestions button svg {
+  flex-shrink: 0;
   color: var(--orange);
 }
 
@@ -481,7 +492,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   border-radius: 13px 13px 3px 13px;
   background: #302219;
   color: #fff0e3;
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
@@ -511,7 +522,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .stat-card span {
   color: #9eacbf;
-  font-size: 10px;
+  font-size: var(--fs-xs);
 }
 
 .steps-list {
@@ -537,7 +548,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   border-radius: 7px;
   background: #151f2c;
   color: #b5c5da;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -554,7 +565,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .ticket-preview label {
   margin-top: 5px;
   color: #aebbd0;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -564,12 +575,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   width: 100%;
   min-width: 0;
   padding: 10px 11px;
-  border: 1px solid #344257;
+  border: 1px solid #5a6b83;
   border-radius: 7px;
-  outline: none;
   background: #0b121d;
   color: #e8edf5;
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 .ticket-preview textarea {
@@ -587,7 +597,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .ticket-actions button {
   padding: 10px 13px;
   border-radius: 8px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 
@@ -610,7 +620,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .ticket-note {
   color: #8290a4;
-  font-size: 10px;
+  font-size: var(--fs-xs);
 }
 
 .composer {
@@ -626,15 +636,17 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 5px 12px;
-  border: 1px solid #354155;
+  padding: 5px 6px 5px 14px;
+  border: 1px solid #5f7089;
   border-radius: 12px;
   background: #141d29;
   transition: border-color 160ms;
 }
 
 .input-wrap:focus-within {
-  border-color: #bd7845;
+  border-color: var(--orange);
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
 }
 
 .input-wrap input {
@@ -645,70 +657,160 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   outline: none;
   background: transparent;
   color: #eaf0f8;
-  font-size: 12px;
+  font-size: var(--fs-md);
 }
 
 .input-wrap input::placeholder {
-  color: #758398;
+  color: #8392a6;
 }
 
 .input-shortcut {
-  color: #748197;
-  font-size: 10px;
+  color: #8392a6;
+  font-size: var(--fs-xs);
   white-space: nowrap;
 }
 
 .send-button {
-  position: absolute;
-  top: 19px;
-  right: 8px;
-  width: 32px;
-  height: 32px;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   background: var(--orange);
   color: #211207;
-  font-size: 22px;
-  font-weight: 700;
+}
+
+.send-button:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .composer > p {
   margin: 10px 0 0;
-  color: #68768b;
+  color: #7c8a9e;
   text-align: center;
-  font-size: 10px;
+  font-size: var(--fs-xs);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.menu-button,
+.sidebar-close,
+.sidebar-backdrop {
+  display: none;
+}
+
+.menu-button,
+.sidebar-close {
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: #e8edf5;
+}
+
+.topbar-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.typing {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #b9c4d3;
+  font-size: var(--fs-sm);
+}
+
+.typing-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.typing-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--orange);
+  animation: typing 1.1s infinite ease-in-out;
+}
+
+.typing-dots i:nth-child(2) { animation-delay: 0.15s; }
+.typing-dots i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes typing {
+  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+
+.app-shell,
+.chat-panel {
+  height: 100vh;
+  height: 100dvh;
 }
 
 @media (max-width: 760px) {
+  .menu-button,
+  .sidebar-close {
+    display: grid;
+  }
+
+  .sidebar-close {
+    margin-left: auto;
+  }
+
   .sidebar {
-    width: 74px;
-    align-items: center;
-    padding: 20px 8px;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: min(300px, 86vw);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 200ms ease, visibility 0s linear 200ms;
   }
 
-  .brand {
-    padding: 0;
+  .sidebar.open {
+    transform: none;
+    visibility: visible;
+    transition: transform 200ms ease;
   }
 
-  .brand > div:last-child,
-  .demo-badge,
-  .new-chat,
-  .side-label,
-  .history-list,
-  .suggestion-list,
-  .sidebar-bottom .profile-text,
-  .sidebar-bottom .online-dot {
-    display: none;
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(0, 0, 0, 0.6);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 200ms ease, visibility 0s linear 200ms;
   }
 
-  .sidebar-bottom {
-    justify-content: center;
-    width: 100%;
+  .sidebar-backdrop.open {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 200ms ease;
   }
 
   .topbar {
-    align-items: flex-start;
-    padding: 19px 16px;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
   }
 
   .topbar h1 {
@@ -717,7 +819,16 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
   .connection-status {
     padding: 7px;
-    font-size: 0;
+  }
+
+  .status-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
   }
 
   .demo-banner,
@@ -740,6 +851,30 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
   .input-shortcut {
     display: none;
+  }
+
+  /* 16px evita o zoom automático do iOS ao focar um campo */
+  .input-wrap input,
+  .ticket-preview input,
+  .ticket-preview textarea,
+  .ticket-preview select {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .typing-dots i {
+    animation: none;
+    opacity: 1;
   }
 }
 
