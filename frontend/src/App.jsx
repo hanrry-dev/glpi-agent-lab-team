@@ -17,6 +17,7 @@ import "./App.css";
 import Login from "./Login";
 import MarkdownRenderer from "./MarkdownRenderer";
 import TicketDetails from "./TicketDetails";
+import ThemeToggle from "./ThemeToggle";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
@@ -504,7 +505,7 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
   }
 
   if (!loggedIn) {
-    return <Login onLogin={handleLogin} />;
+    return <Login onLogin={handleLogin} theme={theme} onToggleTheme={toggleTheme} />;
   }
 
   return (
@@ -642,16 +643,8 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
           </div>
 
           <div className="topbar-actions">
-            {/* Alternador de Tema Claro / Escuro */}
-            <button
-              type="button"
-              className="theme-toggle-btn"
-              onClick={toggleTheme}
-              aria-label={theme === "dark" ? "Alternar para tema claro" : "Alternar para tema escuro"}
-              title={theme === "dark" ? "Tema Claro" : "Tema Escuro"}
-            >
-              {theme === "dark" ? <IconSun size={18} /> : <IconMoon size={18} />}
-            </button>
+            {/* Alternador de Tema Elegante e Animado */}
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
 
             <div className="connection-status">
               <span className="status-dot" />
