@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from pydantic import BaseModel
 
 
 # Carrega as variáveis do arquivo .env
@@ -99,6 +100,58 @@ def require_auth(
         )
 
     return user
+
+
+class TicketCreate(BaseModel):
+    title: str
+    description: str
+    category: str
+    urgency: str = "Média"
+
+
+# Criação de chamado
+@app.post("/api/tickets", status_code=201, tags=["Chamados"])
+async def create_ticket(
+    data: TicketCreate,
+    user: dict = Depends(require_auth)
+):
+    title = data.title.strip()
+    description = data.description.strip()
+    category = data.category.strip()
+    urgency = data.urgency.strip()
+
+    if not title or not description:
+        raise HTTPException(
+            status_code=400,
+            detail="Título e descrição são obrigatórios para abrir o chamado."
+        )
+
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            """
+            INSERT INTO tickets (title, description, category, urgency, status, user_id)
+            VALUES (?, ?, ?, ?, 'aberto', ?)
+            """,
+            (title, description, category, urgency, user.get("id"))
+        )
+        connection.commit()
+        ticket_id = cursor.lastrowid
+
+        return {
+            "message": "Chamado aberto com sucesso!",
+            "ticket": {
+                "id": ticket_id,
+                "title": title,
+                "description": description,
+                "category": category,
+                "urgency": urgency,
+                "status": "aberto",
+                "user_id": user.get("id")
+            }
+        }
+    finally:
+        connection.close()
 
 
 # Rota protegida para consultar chamados no GLPI

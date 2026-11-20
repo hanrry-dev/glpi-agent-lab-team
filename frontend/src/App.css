@@ -2,23 +2,67 @@
 
 :root {
   font-family: "DM Sans", sans-serif;
-  color: #e8edf5;
-  background: #0b1019;
+  color: var(--text-main);
+  background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   font-optical-sizing: auto;
   font-weight: 400;
+
+  /* Tema Escuro (Padrão) */
   --bg: #0b1019;
+  --sidebar-bg: #0e141e;
   --panel: #101722;
+  --card-bg: #141d29;
+  --card-hover: #1b2636;
   --border: #252f3e;
+  --border-focus: #ff8b36;
+  --text-main: #e8edf5;
+  --text-muted: #8793a6;
   --muted: #8793a6;
   --orange: #ff8b36;
   --orange-light: #ffb36d;
+  --bot-msg-bg: #131b26;
+  --user-msg-bg: #ff8b36;
+  --user-msg-text: #1a0f05;
+  --input-bg: #141d29;
+  --badge-open-bg: rgba(34, 197, 94, 0.15);
+  --badge-open-text: #4ade80;
+  --badge-progress-bg: rgba(245, 158, 11, 0.15);
+  --badge-progress-text: #fbbf24;
+  --badge-closed-bg: rgba(148, 163, 184, 0.15);
+  --badge-closed-text: #cbd5e1;
+
   --fs-xs: 0.75rem; /* 12px: metadados e rótulos */
   --fs-sm: 0.8125rem; /* 13px: controles e listas */
   --fs-md: 0.9375rem; /* 15px: texto das mensagens */
   --fs-lg: 1rem; /* 16px: títulos de card */
+}
+
+[data-theme="light"] {
+  --bg: #f1f4f9;
+  --sidebar-bg: #ffffff;
+  --panel: #ffffff;
+  --card-bg: #f8fafc;
+  --card-hover: #edf2f7;
+  --border: #d4dde8;
+  --border-focus: #ea580c;
+  --text-main: #131d2b;
+  --text-muted: #64748b;
+  --muted: #64748b;
+  --orange: #ea580c;
+  --orange-light: #f97316;
+  --bot-msg-bg: #f8fafc;
+  --user-msg-bg: #ea580c;
+  --user-msg-text: #ffffff;
+  --input-bg: #ffffff;
+  --badge-open-bg: #dcfce7;
+  --badge-open-text: #166534;
+  --badge-progress-bg: #fef3c7;
+  --badge-progress-text: #92400e;
+  --badge-closed-bg: #f1f5f9;
+  --badge-closed-text: #475569;
 }
 
 * {
@@ -58,7 +102,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   display: flex;
   flex-direction: column;
   padding: 24px 16px 18px;
-  background: #0e141e;
+  background: var(--sidebar-bg);
   border-right: 1px solid var(--border);
   overflow-y: auto;
 }
@@ -308,7 +352,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   gap: 20px;
   padding: 22px 35px;
   border-bottom: 1px solid var(--border);
-  background: #0e141e;
+  background: var(--sidebar-bg);
 }
 
 .breadcrumb {
@@ -897,4 +941,328 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 * {
   scrollbar-width: thin;
   scrollbar-color: #252f3e transparent;
+}
+
+/* ========================================================
+   TOPBAR ACTIONS & THEME TOGGLE
+   ======================================================== */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.theme-toggle-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  transition: all 160ms ease;
+}
+
+.theme-toggle-btn:hover {
+  background: var(--card-hover);
+  border-color: var(--orange);
+  color: var(--orange);
+}
+
+/* ========================================================
+   MARKDOWN CONTENT STYLING
+   ======================================================== */
+.markdown-body {
+  font-size: var(--fs-md);
+  line-height: 1.65;
+  color: var(--text-main);
+}
+
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4 {
+  margin: 14px 0 8px;
+  font-family: "Space Grotesk", sans-serif;
+  color: var(--text-main);
+}
+
+.markdown-body h3 {
+  font-size: 1.1rem;
+}
+
+.markdown-body p {
+  margin: 6px 0;
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  margin: 8px 0;
+  padding-left: 22px;
+}
+
+.markdown-body li {
+  margin-bottom: 4px;
+}
+
+.markdown-body strong {
+  color: var(--orange-light);
+}
+
+[data-theme="light"] .markdown-body strong {
+  color: var(--orange);
+}
+
+.markdown-body code {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--border);
+  font-family: monospace;
+  font-size: 0.88em;
+}
+
+.markdown-body pre {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.markdown-body pre code {
+  padding: 0;
+  background: transparent;
+}
+
+/* ========================================================
+   TICKET DETAILS & FILTER COMPONENT
+   ======================================================== */
+.stats-details-wrap {
+  margin-top: 16px;
+}
+
+.ticket-details-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+}
+
+.ticket-details-header h4 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.ticket-details-subtitle {
+  margin: 4px 0 0;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.ticket-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ticket-search-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text-main);
+}
+
+.ticket-search-input input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-main);
+  font-size: var(--fs-sm);
+}
+
+.clear-search-btn {
+  padding: 2px 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.clear-search-btn:hover {
+  color: var(--text-main);
+}
+
+.ticket-status-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill-btn {
+  padding: 5px 11px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  transition: all 140ms ease;
+}
+
+.pill-btn:hover {
+  border-color: var(--orange);
+  color: var(--text-main);
+}
+
+.pill-btn.active {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: #1a0f05;
+}
+
+[data-theme="light"] .pill-btn.active {
+  color: #ffffff;
+}
+
+.ticket-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.ticket-item-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  overflow: hidden;
+  transition: border-color 150ms ease;
+}
+
+.ticket-item-card:hover {
+  border-color: var(--orange-light);
+}
+
+.ticket-card-main {
+  padding: 12px 14px;
+  cursor: pointer;
+}
+
+.ticket-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: var(--fs-xs);
+}
+
+.ticket-id-tag {
+  font-weight: 700;
+  font-family: monospace;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--card-hover);
+  color: var(--text-main);
+}
+
+.ticket-status-badge {
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.badge-open {
+  background: var(--badge-open-bg);
+  color: var(--badge-open-text);
+}
+
+.badge-progress {
+  background: var(--badge-progress-bg);
+  color: var(--badge-progress-text);
+}
+
+.badge-closed {
+  background: var(--badge-closed-bg);
+  color: var(--badge-closed-text);
+}
+
+.ticket-meta-pill {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--card-bg);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.ticket-date {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.ticket-card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ticket-card-title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.ticket-expand-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+}
+
+.ticket-card-body {
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--card-bg);
+  font-size: var(--fs-sm);
+  color: var(--text-main);
+  line-height: 1.5;
+}
+
+.ticket-card-no-desc {
+  margin: 0;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.ticket-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 30px 10px;
+  color: var(--muted);
+  text-align: center;
 }

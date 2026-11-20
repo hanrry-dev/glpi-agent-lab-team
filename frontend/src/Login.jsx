@@ -3,7 +3,8 @@ import { useRef, useState } from "react";
 import { IconEye, IconEyeOff } from "./Icons";
 import "./Login.css";
 
-const API_URL = "http://localhost:3000/api/auth";
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+const API_URL = `${API_BASE_URL}/api/auth`;
 
 export default function Login({ onLogin }) {
   const [mode, setMode] = useState("login");
@@ -40,17 +41,7 @@ export default function Login({ onLogin }) {
       return;
     }
 
-    const MOCK_USER = "admin";
-    const MOCK_PASS = "123456";
 
-    if (mode === "login") {
-      if (normalizedUsername === MOCK_USER && password === MOCK_PASS) {
-        onLogin(normalizedUsername, "fake-jwt-token-provisorio");
-        return;
-      } else {
-        setError("Usuário ou senha incorretos.");
-      }
-    }
 
     if (mode === "register") {
       if (normalizedUsername.length < 3) {
@@ -92,7 +83,7 @@ export default function Login({ onLogin }) {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.error || "Não foi possível concluir a operação.");
+        setError(data.error || data.detail || "Não foi possível concluir a operação.");
         return;
       }
 

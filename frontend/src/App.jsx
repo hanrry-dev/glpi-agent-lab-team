@@ -9,12 +9,20 @@ import {
   IconPlus,
   IconSearch,
   IconSend,
+  IconSun,
+  IconMoon,
+  IconCheck,
 } from "./Icons";
 import "./App.css";
 import Login from "./Login";
+import MarkdownRenderer from "./MarkdownRenderer";
+import TicketDetails from "./TicketDetails";
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 const suggestions = [
   { Icon: IconList, text: "Quantos chamados estão abertos?" },
+  { Icon: IconSearch, text: "Listar chamados com detalhes" },
   { Icon: IconSearch, text: "Como redefinir a senha do e-mail?" },
   { Icon: IconPlus, text: "Quero abrir um chamado" },
 ];
@@ -24,7 +32,7 @@ const welcomeMessage = {
   type: "welcome",
   text: "Olá! Sou o GLPILoto, seu assistente de suporte de TI.",
   detail:
-    "Posso ajudar com procedimentos, consultas de chamados e solicitações de suporte.",
+    "Posso ajudar com procedimentos, consultas de chamados em tempo real e abertura de solicitações.",
 };
 
 const mockChatHistory = [
@@ -56,26 +64,13 @@ const mockChatHistory = [
         role: "assistant",
         type: "article",
         title: "Como redefinir a senha do e-mail",
-        steps: [
-          "Acesse o portal de recuperação de senha da sua organização.",
-          "Informe seu e-mail corporativo.",
-          "Siga as instruções recebidas para criar uma nova senha.",
-          "Se não conseguir concluir, solicite suporte à equipe de TI.",
-        ],
-        source: "Artigo demonstrativo — Base de conhecimento",
-      },
-    ],
-  },
-  {
-    id: "3",
-    title: "Problema no GLPI",
-    messages: [
-      { role: "user", text: "Quero abrir um chamado" },
-      {
-        role: "assistant",
-        type: "ticket",
-        title: "Prévia do chamado",
-        description: "Confira os dados antes de confirmar.",
+        markdown: `### Passo a passo para recuperação de senha
+
+1. Acesse o **portal de recuperação de senha** da sua organização.
+2. Informe seu **e-mail corporativo** completo.
+3. Siga as instruções enviadas para o seu método de recuperação de segurança.
+4. Caso tenha dificuldades, abra um chamado com a categoria **E-mail**.`,
+        source: "Artigo — Base de Conhecimento",
       },
     ],
   },
@@ -84,7 +79,7 @@ const mockChatHistory = [
 const initialTicket = {
   title: "Acesso ao e-mail corporativo",
   category: "Software",
-  description: "Não consigo acessar minha conta de e-mail.",
+  description: "Não consigo acessar minha conta de e-mail corporativo.",
   urgency: "Média",
 };
 
@@ -103,22 +98,22 @@ function getAnswer(message) {
     return {
       type: "article",
       title: "Como redefinir a senha do e-mail",
-      steps: [
-        "Acesse o portal de recuperação de senha da sua organização.",
-        "Informe seu e-mail corporativo.",
-        "Siga as instruções recebidas para criar uma nova senha.",
-        "Se não conseguir concluir, solicite suporte à equipe de TI.",
-      ],
-      source: "Artigo demonstrativo — Base de conhecimento",
+      markdown: `### Procedimento de Redefinição de Senha
+
+1. Acesse o portal corporativo de autoatendimento.
+2. Digite seu **usuário ou e-mail institucional**.
+3. Confirme o código de verificação enviado por SMS ou app autenticador.
+4. Crie uma nova senha forte (mínimo de 8 caracteres, maiúsculas e números).
+5. Se persistir a dificuldade, solicite suporte à equipe de TI abrindo um chamado.`,
+      source: "Base de Conhecimento de TI",
     };
   }
 
   if (text.includes("cancelar")) {
     return {
       type: "notice",
-      title: "Solicitação cancelada",
-      description:
-        "Esta é uma simulação. Nenhum chamado real foi criado ou enviado ao GLPI.",
+      title: "Abertura cancelada",
+      description: "A criação do chamado foi cancelada com sucesso.",
     };
   }
 
@@ -130,33 +125,55 @@ function getAnswer(message) {
   ) {
     return {
       type: "ticket",
-      title: "Prévia do chamado",
-      description: "Confira os dados antes de confirmar.",
+      title: "Novo chamado de suporte",
+      description: "Preencha os dados abaixo para registrar sua solicitação no sistema.",
     };
   }
 
   return {
     type: "fallback",
-    title: "Vamos encontrar essa informação",
-    description:
-      "Ainda não encontrei uma resposta para essa pergunta. Experimente uma das sugestões disponíveis.",
+    title: "Como posso ajudar?",
+    markdown:
+      "Ainda não encontrei uma resposta exata para sua solicitação. Você pode experimentar uma das **sugestões rápidas** ou me pedir para **consultar chamados** ou **abrir um chamado**.",
   };
 }
 
 function App() {
-  const [loggedIn, setLoggedIn] = useState(false);
-  const [username, setUsername] = useState("");
-  const [token, setToken] = useState("");
+  // Persistência de tema (Dark / Light)
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem("glpiloto_theme") || "dark";
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("glpiloto_theme", theme);
+  }, [theme]);
+
+  function toggleTheme() {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  }
+
+  // Persistência de sessão (usuário e token)
+  const [token, setToken] = useState(() => {
+    return localStorage.getItem("glpiloto_token") || "";
+  });
+  const [username, setUsername] = useState(() => {
+    return localStorage.getItem("glpiloto_user") || "";
+  });
+  const [loggedIn, setLoggedIn] = useState(() => {
+    return Boolean(localStorage.getItem("glpiloto_token"));
+  });
+
   const [loadingTickets, setLoadingTickets] = useState(false);
+  const [submittingTicket, setSubmittingTicket] = useState(false);
   const [glpiError, setGlpiError] = useState("");
 
   const [chatHistory, setChatHistory] = useState(mockChatHistory);
-  const [activeChatId, setActiveChatId] = useState(null); 
+  const [activeChatId, setActiveChatId] = useState(null);
   const [messages, setMessages] = useState([welcomeMessage]);
 
   const [input, setInput] = useState("");
   const [ticket, setTicket] = useState(initialTicket);
-  const [confirmed, setConfirmed] = useState(false);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const panelRef = useRef(null);
@@ -164,7 +181,7 @@ function App() {
   const menuButtonRef = useRef(null);
   const closeButtonRef = useRef(null);
 
-  // Rola até a última mensagem sempre que a conversa muda (ou o indicador aparece).
+  // Rola até a última mensagem
   useEffect(() => {
     const panel = panelRef.current;
     if (!panel) return;
@@ -172,7 +189,7 @@ function App() {
     panel.scrollTo({ top: panel.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
   }, [messages, loadingTickets]);
 
-  // Menu lateral no celular: foco vai para dentro ao abrir; Esc fecha e devolve o foco ao botão.
+  // Menu lateral acessível
   useEffect(() => {
     if (!sidebarOpen) return;
     closeButtonRef.current?.focus();
@@ -192,12 +209,31 @@ function App() {
   }
 
   function focusInput() {
-    // Em telas de toque, focar o campo abriria o teclado a cada resposta.
     if (window.matchMedia("(pointer: fine)").matches) {
       inputRef.current?.focus();
     }
   }
 
+  function handleLogin(user, authToken) {
+    localStorage.setItem("glpiloto_token", authToken);
+    localStorage.setItem("glpiloto_user", user);
+    setUsername(user);
+    setToken(authToken);
+    setLoggedIn(true);
+    setGlpiError("");
+  }
+
+  function handleLogout() {
+    localStorage.removeItem("glpiloto_token");
+    localStorage.removeItem("glpiloto_user");
+    setLoggedIn(false);
+    setUsername("");
+    setToken("");
+    setGlpiError("");
+    resetChat();
+  }
+
+  // Consulta de chamados no GLPI com suporte a paginação
   async function fetchGlpiTickets() {
     setLoadingTickets(true);
     setGlpiError("");
@@ -210,7 +246,7 @@ function App() {
 
       while (total === null || start < total) {
         const response = await fetch(
-          `http://localhost:3000/api/glpi/tickets?start=${start}&limit=${limit}`,
+          `${API_BASE_URL}/api/glpi/tickets?start=${start}&limit=${limit}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -218,42 +254,35 @@ function App() {
           }
         );
 
+        if (response.status === 401) {
+          handleLogout();
+          throw new Error("Sua sessão expirou. Faça login novamente.");
+        }
+
         const result = await response.json();
 
         if (!response.ok) {
-          throw new Error(
-            result.error || "Falha ao consultar o GLPI."
-          );
+          throw new Error(result.error || result.detail || "Falha ao consultar o GLPI.");
         }
 
-        const batch = Array.isArray(result.tickets)
-          ? result.tickets
-          : [];
-
+        const batch = Array.isArray(result.tickets) ? result.tickets : [];
         allTickets.push(...batch);
 
         const match = String(result.contentRange || "").match(/\/(\d+)$/);
-
         if (match) {
           total = Number(match[1]);
         } else if (batch.length < limit) {
           break;
         }
 
-        if (batch.length === 0) {
-          break;
-        }
-
+        if (batch.length === 0) break;
         start += batch.length;
       }
 
       return allTickets;
     } catch (error) {
       const message =
-        error instanceof Error
-          ? error.message
-          : "Não foi possível consultar o GLPI.";
-
+        error instanceof Error ? error.message : "Não foi possível consultar o GLPI.";
       setGlpiError(message);
       return { error: message };
     } finally {
@@ -261,19 +290,74 @@ function App() {
     }
   }
 
-  function handleLogin(user, authToken) {
-    setUsername(user);
-    setToken(authToken);
-    setLoggedIn(true);
-    setGlpiError("");
-  }
+  // Criação real de chamado conectada ao backend
+  async function handleCreateTicket() {
+    if (!ticket.title.trim() || !ticket.description.trim()) {
+      alert("Por favor, preencha o título e a descrição do chamado.");
+      return;
+    }
 
-  function handleLogout() {
-    setLoggedIn(false);
-    setUsername("");
-    setToken("");
-    setGlpiError("");
-    resetChat();
+    setSubmittingTicket(true);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/tickets`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(ticket),
+      });
+
+      if (response.status === 401) {
+        handleLogout();
+        throw new Error("Sua sessão expirou. Faça login novamente.");
+      }
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || data.detail || "Erro ao registrar chamado no backend.");
+      }
+
+      const created = data.ticket || {};
+      const ticketId = created.id ? `#${created.id}` : "registrado";
+
+      // Adiciona mensagem de confirmação com suporte a Markdown
+      setMessages((current) => [
+        ...current,
+        {
+          role: "assistant",
+          type: "ticket_success",
+          markdown: `### ✅ Chamado ${ticketId} aberto com sucesso!
+
+- **Título:** ${created.title || ticket.title}
+- **Categoria:** ${created.category || ticket.category}
+- **Urgência:** ${created.urgency || ticket.urgency}
+- **Status:** Aberto
+- **Horário:** ${new Date().toLocaleTimeString()}
+
+Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em contato em breve.`,
+        },
+      ]);
+
+      // Reseta o formulário
+      setTicket({ ...initialTicket });
+    } catch (error) {
+      const msg =
+        error instanceof Error ? error.message : "Falha ao enviar chamado para o backend.";
+      setMessages((current) => [
+        ...current,
+        {
+          role: "assistant",
+          type: "notice",
+          title: "Erro ao criar chamado",
+          description: msg,
+        },
+      ]);
+    } finally {
+      setSubmittingTicket(false);
+    }
   }
 
   async function sendMessage(value = input) {
@@ -283,31 +367,29 @@ function App() {
 
   async function processMessage(value) {
     const question = value.trim();
-
     if (!question || loadingTickets) return;
 
     setInput("");
 
-    const newMessagesUser = [
-      ...messages,
-      { role: "user", text: question },
-    ];
+    const newMessagesUser = [...messages, { role: "user", text: question }];
     setMessages(newMessagesUser);
 
     const normalized = normalizeText(question);
 
-    const asksResolved =
-      /\b(resolvid|fechad|solucionad)/.test(normalized);
+    const asksDetailedList =
+      normalized.includes("listar chamados") ||
+      normalized.includes("mostrar chamados") ||
+      normalized.includes("ver chamados") ||
+      normalized.includes("detalhes dos chamados") ||
+      normalized.includes("detalhamento") ||
+      normalized.includes("tabela de chamados");
 
-    const asksInService =
-      /\b(em atendimento|em andamento|em tratamento)\b/.test(normalized);
-
-    const asksOpen =
-      /\b(aberto|aberta|abertos|abertas|pendente|pendentes)\b/.test(
-        normalized
-      );
+    const asksResolved = /\b(resolvid|fechad|solucionad)/.test(normalized);
+    const asksInService = /\b(em atendimento|em andamento|em tratamento)\b/.test(normalized);
+    const asksOpen = /\b(aberto|aberta|abertos|abertas|pendente|pendentes)\b/.test(normalized);
 
     const asksForStats =
+      asksDetailedList ||
       asksResolved ||
       asksInService ||
       asksOpen ||
@@ -335,85 +417,55 @@ function App() {
         return;
       }
 
+      // Se o usuário pediu a lista detalhada diretamente
+      if (asksDetailedList) {
+        updatedMessages.push({
+          role: "assistant",
+          type: "tickets_detail",
+          title: "Detalhamento dos Chamados",
+          tickets,
+          source: "Dados reais do GLPI",
+        });
+        setMessages(updatedMessages);
+        return;
+      }
+
+      // Estatísticas resumidas
       const getStatus = (item) =>
-        normalizeText(
-          typeof item.status === "object"
-            ? item.status?.name
-            : item.status
-        );
+        normalizeText(typeof item.status === "object" ? item.status?.name : item.status);
 
-      const isClosed = (status) =>
-        status.includes("fechado") ||
-        status.includes("resolvido") ||
-        status.includes("solucionado");
+      const isClosed = (s) => s.includes("fech") || s.includes("resolv") || s.includes("solucion");
+      const isInService = (s) => s.includes("atend") || s.includes("andam") || s.includes("tratam");
 
-      const isInService = (status) =>
-        status.includes("atendimento") ||
-        status.includes("andamento") ||
-        status.includes("tratamento");
+      const openCount = tickets.filter((t) => !isClosed(getStatus(t)) && !isInService(getStatus(t))).length;
+      const inServiceCount = tickets.filter((t) => isInService(getStatus(t))).length;
+      const resolvedOrClosedCount = tickets.filter((t) => isClosed(getStatus(t))).length;
 
-      const openCount = tickets.filter((item) => {
-        const status = getStatus(item);
-
-        return !isClosed(status) && !isInService(status);
-      }).length;
-
-      const inServiceCount = tickets.filter((item) =>
-        isInService(getStatus(item))
-      ).length;
-
-      const resolvedOrClosedCount = tickets.filter((item) =>
-        isClosed(getStatus(item))
-      ).length;
-
-      let title;
-      let stats;
+      let title = "Resumo dos chamados";
+      let stats = [
+        { label: "Abertos", value: String(openCount) },
+        { label: "Em atendimento", value: String(inServiceCount) },
+        { label: "Resolvidos/fechados", value: String(resolvedOrClosedCount) },
+      ];
 
       if (asksResolved) {
         title = "Chamados resolvidos/fechados";
-        stats = [
-          {
-            label: "Resolvidos/fechados",
-            value: String(resolvedOrClosedCount),
-          },
-        ];
+        stats = [{ label: "Resolvidos/fechados", value: String(resolvedOrClosedCount) }];
       } else if (asksInService) {
         title = "Chamados em atendimento";
-        stats = [
-          {
-            label: "Em atendimento",
-            value: String(inServiceCount),
-          },
-        ];
+        stats = [{ label: "Em atendimento", value: String(inServiceCount) }];
       } else if (asksOpen) {
         title = "Chamados abertos";
-        stats = [
-          {
-            label: "Abertos",
-            value: String(openCount),
-          },
-        ];
-      } else {
-        title = "Resumo real dos chamados";
-        stats = [
-          { label: "Abertos", value: String(openCount) },
-          {
-            label: "Em atendimento",
-            value: String(inServiceCount),
-          },
-          {
-            label: "Resolvidos/fechados",
-            value: String(resolvedOrClosedCount),
-          },
-        ];
+        stats = [{ label: "Abertos", value: String(openCount) }];
       }
 
       updatedMessages.push({
         role: "assistant",
         type: "stats",
         title,
-        description: `Dados consultados no GLPI. Total consultado: ${tickets.length} chamados.`,
+        description: `Dados consultados na API do GLPI. Total: ${tickets.length} chamados.`,
         stats,
+        tickets, // Armazena a lista para expansão sob demanda
         source: "Dados reais do GLPI",
       });
 
@@ -428,16 +480,15 @@ function App() {
 
   function resetChat() {
     const newChatId = String(Date.now());
-    const newHistoryItem = { 
-      id: newChatId, 
+    const newHistoryItem = {
+      id: newChatId,
       title: "Nova conversa",
-      messages: [welcomeMessage] 
+      messages: [welcomeMessage],
     };
-    
+
     setChatHistory([newHistoryItem, ...chatHistory]);
     setActiveChatId(newChatId);
     setMessages([welcomeMessage]);
-    setConfirmed(false);
     setTicket({ ...initialTicket });
     setInput("");
     setGlpiError("");
@@ -448,26 +499,8 @@ function App() {
     if (selected) {
       setActiveChatId(id);
       setMessages(selected.messages);
-      setConfirmed(false);
       setGlpiError("");
     }
-  }
-
-  function confirmTicket() {
-    if (confirmed) return;
-
-    setConfirmed(true);
-
-    setMessages((current) => [
-      ...current,
-      {
-        role: "assistant",
-        type: "notice",
-        title: "Simulação concluída",
-        description:
-          "O fluxo de confirmação funcionou! Nenhum chamado real foi enviado ao GLPI.",
-      },
-    ]);
   }
 
   if (!loggedIn) {
@@ -482,7 +515,9 @@ function App() {
         aria-label="Menu lateral"
       >
         <div className="brand">
-          <div className="brand-icon" aria-hidden="true">G</div>
+          <div className="brand-icon" aria-hidden="true">
+            G
+          </div>
 
           <div>
             <strong>
@@ -514,7 +549,7 @@ function App() {
 
         <div className="demo-badge">
           <span className="status-dot" />
-          Integração GLPI
+          GLPI Integrado
         </div>
 
         <div className="side-label">HISTÓRICO DE CHATS</div>
@@ -563,7 +598,7 @@ function App() {
 
           <div className="profile-text">
             <strong>{username}</strong>
-            <small>Usuário conectado</small>
+            <small>Conectado</small>
           </div>
 
           <span className="online-dot" />
@@ -603,35 +638,37 @@ function App() {
             <div className="breadcrumb">
               Workspace <span>/</span> Assistente
             </div>
-
             <h1>Assistente virtual</h1>
           </div>
 
-          <div className="connection-status">
-            <span className="status-dot" />
-            <span className="status-text">
-              {loadingTickets ? "Consultando GLPI..." : "Backend conectado"}
-            </span>
+          <div className="topbar-actions">
+            {/* Alternador de Tema Claro / Escuro */}
+            <button
+              type="button"
+              className="theme-toggle-btn"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Alternar para tema claro" : "Alternar para tema escuro"}
+              title={theme === "dark" ? "Tema Claro" : "Tema Escuro"}
+            >
+              {theme === "dark" ? <IconSun size={18} /> : <IconMoon size={18} />}
+            </button>
+
+            <div className="connection-status">
+              <span className="status-dot" />
+              <span className="status-text">
+                {loadingTickets ? "Consultando GLPI..." : "Backend conectado"}
+              </span>
+            </div>
           </div>
         </header>
 
-        <div className="demo-banner">
-          <span className="banner-icon"><IconInfo size={18} /></span>
-
-          <div>
-            <strong>Consulta de chamados integrada</strong>
-            <p>
-              As estatísticas consultam o GLPI pela API. A base de conhecimento
-              e a criação de chamados ainda são demonstrativas.
-            </p>
-          </div>
-        </div>
-
         {glpiError && (
           <div className="demo-banner" role="alert">
-            <span className="banner-icon"><IconAlert size={18} /></span>
+            <span className="banner-icon">
+              <IconAlert size={18} />
+            </span>
             <div>
-              <strong>Erro na consulta do GLPI</strong>
+              <strong>Atenção</strong>
               <p>{glpiError}</p>
             </div>
           </div>
@@ -640,13 +677,13 @@ function App() {
         <div className="conversation" aria-live="polite">
           {messages.map((message, index) => (
             <div
-              className={`message-row ${
-                message.role === "user" ? "user-row" : ""
-              }`}
+              className={`message-row ${message.role === "user" ? "user-row" : ""}`}
               key={index}
             >
               {message.role === "assistant" && (
-                <div className="bot-avatar" aria-hidden="true">G</div>
+                <div className="bot-avatar" aria-hidden="true">
+                  G
+                </div>
               )}
 
               <div className="message-content">
@@ -665,9 +702,7 @@ function App() {
                         <h2>{message.text}</h2>
                         <p>{message.detail}</p>
 
-                        <div className="welcome-hint">
-                          Como posso ajudar você hoje?
-                        </div>
+                        <div className="welcome-hint">Como posso ajudar você hoje?</div>
 
                         <div className="inline-suggestions">
                           {suggestions.map((item) => (
@@ -683,6 +718,7 @@ function App() {
                       </>
                     )}
 
+                    {/* Resposta de Estatísticas com opção de abrir Detalhamento */}
                     {message.type === "stats" && (
                       <>
                         <h3>{message.title}</h3>
@@ -697,41 +733,69 @@ function App() {
                           ))}
                         </div>
 
+                        {/* Detalhamento e Filtro de Chamados Reais */}
+                        {message.tickets && message.tickets.length > 0 && (
+                          <div className="stats-details-wrap">
+                            <TicketDetails tickets={message.tickets} />
+                          </div>
+                        )}
+
                         <div className="source-chip">
                           <IconList size={14} /> {message.source}
                         </div>
                       </>
                     )}
 
+                    {/* Exibição direta da Lista Detalhada com Filtro */}
+                    {message.type === "tickets_detail" && (
+                      <>
+                        <h3>{message.title}</h3>
+                        <TicketDetails tickets={message.tickets} />
+                        <div className="source-chip">
+                          <IconList size={14} /> {message.source}
+                        </div>
+                      </>
+                    )}
+
+                    {/* Artigos com Markdown */}
                     {message.type === "article" && (
                       <>
                         <h3>{message.title}</h3>
-
-                        <ol className="steps-list">
-                          {message.steps.map((step) => (
-                            <li key={step}>{step}</li>
-                          ))}
-                        </ol>
-
+                        {message.markdown ? (
+                          <MarkdownRenderer content={message.markdown} />
+                        ) : (
+                          message.steps && (
+                            <ol className="steps-list">
+                              {message.steps.map((step) => (
+                                <li key={step}>{step}</li>
+                              ))}
+                            </ol>
+                          )
+                        )}
                         <div className="source-chip">
                           <IconList size={14} /> {message.source}
                         </div>
                       </>
                     )}
 
+                    {/* Sucesso na criação de chamado com Markdown */}
+                    {message.type === "ticket_success" && (
+                      <MarkdownRenderer content={message.markdown} />
+                    )}
+
+                    {/* Formulário de Criação Real de Chamado */}
                     {message.type === "ticket" && (
                       <>
                         <h3>{message.title}</h3>
                         <p>{message.description}</p>
 
                         <div className="ticket-preview">
-                          <label htmlFor={`ticket-title-${index}`}>
-                            Título
-                          </label>
-
+                          <label htmlFor={`ticket-title-${index}`}>Título</label>
                           <input
                             id={`ticket-title-${index}`}
                             value={ticket.title}
+                            placeholder="Ex: Problema com teclado"
+                            disabled={submittingTicket}
                             onChange={(event) =>
                               setTicket({
                                 ...ticket,
@@ -740,13 +804,11 @@ function App() {
                             }
                           />
 
-                          <label htmlFor={`ticket-category-${index}`}>
-                            Categoria
-                          </label>
-
+                          <label htmlFor={`ticket-category-${index}`}>Categoria</label>
                           <select
                             id={`ticket-category-${index}`}
                             value={ticket.category}
+                            disabled={submittingTicket}
                             onChange={(event) =>
                               setTicket({
                                 ...ticket,
@@ -758,15 +820,15 @@ function App() {
                             <option>Hardware</option>
                             <option>Rede</option>
                             <option>E-mail</option>
+                            <option>Acessos e Permissões</option>
                           </select>
 
-                          <label htmlFor={`ticket-description-${index}`}>
-                            Descrição
-                          </label>
-
+                          <label htmlFor={`ticket-description-${index}`}>Descrição detalhada</label>
                           <textarea
                             id={`ticket-description-${index}`}
                             value={ticket.description}
+                            placeholder="Descreva o problema de forma clara..."
+                            disabled={submittingTicket}
                             onChange={(event) =>
                               setTicket({
                                 ...ticket,
@@ -775,13 +837,11 @@ function App() {
                             }
                           />
 
-                          <label htmlFor={`ticket-urgency-${index}`}>
-                            Urgência
-                          </label>
-
+                          <label htmlFor={`ticket-urgency-${index}`}>Urgência</label>
                           <select
                             id={`ticket-urgency-${index}`}
                             value={ticket.urgency}
+                            disabled={submittingTicket}
                             onChange={(event) =>
                               setTicket({
                                 ...ticket,
@@ -796,30 +856,23 @@ function App() {
 
                           <div className="ticket-actions">
                             <button
+                              type="button"
                               className="cancel-button"
-                              onClick={() =>
-                                sendMessage(
-                                  "Quero cancelar a abertura do chamado"
-                                )
-                              }
+                              disabled={submittingTicket}
+                              onClick={() => sendMessage("Quero cancelar a abertura do chamado")}
                             >
                               Cancelar
                             </button>
 
                             <button
+                              type="button"
                               className="confirm-button"
-                              disabled={confirmed}
-                              onClick={confirmTicket}
+                              disabled={submittingTicket}
+                              onClick={handleCreateTicket}
                             >
-                              {confirmed
-                                ? "Simulação confirmada"
-                                : "Confirmar (simulação)"}
+                              {submittingTicket ? "Enviando chamado..." : "Confirmar e Abrir Chamado"}
                             </button>
                           </div>
-
-                          <small className="ticket-note">
-                            Esta ação ainda não cria um chamado real.
-                          </small>
                         </div>
                       </>
                     )}
@@ -827,7 +880,7 @@ function App() {
                     {message.type === "fallback" && (
                       <>
                         <h3>{message.title}</h3>
-                        <p>{message.description}</p>
+                        <MarkdownRenderer content={message.markdown} />
                       </>
                     )}
 
@@ -845,16 +898,20 @@ function App() {
 
           {loadingTickets && (
             <div className="message-row">
-              <div className="bot-avatar" aria-hidden="true">G</div>
+              <div className="bot-avatar" aria-hidden="true">
+                G
+              </div>
               <div className="message-content">
                 <div className="message-author">
                   GLPILoto <span>Assistente</span>
                 </div>
                 <div className="typing" role="status">
                   <span className="typing-dots" aria-hidden="true">
-                    <i /><i /><i />
+                    <i />
+                    <i />
+                    <i />
                   </span>
-                  <span>Consultando o GLPI…</span>
+                  <span>Consultando chamados no GLPI…</span>
                 </div>
               </div>
             </div>
@@ -874,9 +931,7 @@ function App() {
               value={input}
               onChange={(event) => setInput(event.target.value)}
               placeholder={
-                loadingTickets
-                  ? "Consultando os chamados..."
-                  : "Pergunte algo ao GLPILoto..."
+                loadingTickets ? "Consultando chamados..." : "Pergunte algo ou peça para abrir um chamado..."
               }
               aria-label="Mensagem para o GLPILoto"
               aria-busy={loadingTickets}
@@ -890,16 +945,13 @@ function App() {
               className="send-button"
               type="submit"
               aria-label="Enviar mensagem"
-              disabled={loadingTickets}
+              disabled={loadingTickets || !input.trim()}
             >
               <IconSend size={20} />
             </button>
           </div>
 
-          <p>
-            O GLPILoto pode cometer erros. Confira as informações antes de
-            agir.
-          </p>
+          <p>O GLPILoto consulta dados em tempo real. Confira as informações antes de agir.</p>
         </form>
       </main>
     </div>
