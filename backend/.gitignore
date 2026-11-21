@@ -3,7 +3,7 @@ node_modules/
 
 # Variáveis de ambiente
 .env
-.env.*
+
 
 
 # Banco de dados local
