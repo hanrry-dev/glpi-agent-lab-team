@@ -1417,3 +1417,121 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   border-color: #cbd5e1;
   color: #334155;
 }
+
+/* ========================================================
+   MENU DE OPÇÕES DO HISTÓRICO (TRÊS PONTINHOS)
+   ======================================================== */
+.history-item-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: all 120ms ease;
+}
+
+.history-item-wrapper:hover {
+  background: #151f2c;
+}
+
+.history-item-wrapper.active {
+  background: #192536;
+  border-color: #29374a;
+}
+
+.history-item-wrapper .history-item {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+}
+
+.history-item-wrapper .history-item:hover,
+.history-item-wrapper .history-item.active {
+  background: transparent;
+  border-color: transparent;
+}
+
+.history-more-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  opacity: 0.75;
+  transition: all 140ms ease;
+}
+
+.history-item-wrapper:hover .history-more-btn,
+.history-item-wrapper.active .history-more-btn,
+.history-more-btn[aria-expanded="true"] {
+  opacity: 1;
+  color: var(--text-main);
+}
+
+.history-more-btn:hover {
+  background: var(--card-hover);
+  color: var(--text-main);
+}
+
+.history-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 4px;
+  z-index: 40;
+  min-width: 136px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.history-delete-btn {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #ff6b6b;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-align: left;
+  transition: background 120ms ease;
+}
+
+.history-delete-btn:hover {
+  background: rgba(255, 107, 107, 0.12);
+}
+
+/* Ajustes para Modo Claro */
+[data-theme="light"] .history-item-wrapper:hover {
+  background: #f1f5f9;
+}
+
+[data-theme="light"] .history-item-wrapper.active {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .history-dropdown {
+  background: var(--panel);
+  border-color: var(--border);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="light"] .history-delete-btn {
+  color: #dc2626;
+}
+
+[data-theme="light"] .history-delete-btn:hover {
+  background: rgba(17, 3, 3, 0.08);
+}

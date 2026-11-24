@@ -139,6 +139,50 @@ function getAnswer(message) {
   };
 }
 
+function capitalizeFirstLetter(text) {
+  const str = String(text || "");
+  const index = str.search(/\p{L}/u);
+  if (index === -1) return str;
+
+  return (
+    str.slice(0, index) +
+    str[index].toLocaleUpperCase("pt-BR") +
+    str.slice(index + 1)
+  );
+}
+
+function buildChatTitleFromMessage(rawText) {
+  const cleaned = String(rawText || "").replace(/\s+/g, " ").trim();
+  if (!cleaned) return "Nova conversa";
+
+  const normalized = normalizeText(cleaned);
+
+  if (normalized.includes("senha") || normalized.includes("redefinir")) {
+    return "Redefinição de senha";
+  }
+  if (
+    normalized.includes("abrir chamado") ||
+    normalized.includes("criar chamado") ||
+    normalized.includes("novo chamado") ||
+    normalized.includes("abrir um chamado")
+  ) {
+    return "Abertura de chamado";
+  }
+  if (
+    normalized.includes("quantos chamados") ||
+    normalized.includes("listar chamados") ||
+    normalized.includes("chamados")
+  ) {
+    return "Consulta de chamados";
+  }
+
+  const maxLength = 38;
+  const shortened =
+    cleaned.length <= maxLength ? cleaned : `${cleaned.slice(0, maxLength).trimEnd()}…`;
+
+  return capitalizeFirstLetter(shortened);
+}
+
 function App() {
   // Persistência de tema (Dark / Light)
   const [theme, setTheme] = useState(() => {
@@ -375,6 +419,18 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
     const newMessagesUser = [...messages, { role: "user", text: question }];
     setMessages(newMessagesUser);
 
+    const nextTitle = buildChatTitleFromMessage(question);
+
+    if (activeChatId) {
+      setChatHistory((prev) =>
+        prev.map((chat) =>
+          chat.id === activeChatId && chat.title === "Nova conversa"
+            ? { ...chat, title: nextTitle }
+            : chat
+        )
+      );
+    }
+
     const normalized = normalizeText(question);
 
     const asksDetailedList =
@@ -503,6 +559,35 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
       setGlpiError("");
     }
   }
+    
+
+
+  const [openMenuId, setOpenMenuId] = useState(null);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    function handleOutsideClick(event) {
+      if (!event.target.closest(".history-item-wrapper")) {
+        setOpenMenuId(null);
+      }
+    }
+    document.addEventListener("click", handleOutsideClick);
+    return () => document.removeEventListener("click", handleOutsideClick);
+  }, [openMenuId]);
+
+  function deleteChat(id, event) {
+    event.stopPropagation();
+    setOpenMenuId(null);
+
+    setChatHistory((prev) => prev.filter((chat) => chat.id !== id));
+
+    if (activeChatId === id) {
+      setActiveChatId(null);
+      setMessages([welcomeMessage]);
+      setTicket({ ...initialTicket });
+      setGlpiError("");
+    }
+  }
 
   if (!loggedIn) {
     return <Login onLogin={handleLogin} theme={theme} onToggleTheme={toggleTheme} />;
@@ -556,19 +641,57 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
         <div className="side-label">HISTÓRICO DE CHATS</div>
 
         <div className="history-list">
-          {chatHistory.map((item) => (
-            <button
-              key={item.id}
-              className={`history-item ${activeChatId === item.id ? "active" : ""}`}
-              aria-current={activeChatId === item.id ? "true" : undefined}
-              onClick={() => {
-                selectChat(item.id);
-                closeSidebar();
-              }}
-            >
-              <span className="history-title">{item.title}</span>
-            </button>
-          ))}
+          {chatHistory.map((item) => {
+            const isMenuOpen = openMenuId === item.id;
+
+            return (
+              <div
+                key={item.id}
+                className={`history-item-wrapper ${activeChatId === item.id ? "active" : ""}`}
+              >
+                <button
+                  type="button"
+                  className="history-item"
+                  aria-current={activeChatId === item.id ? "true" : undefined}
+                  onClick={() => {
+                    setOpenMenuId(null);
+                    selectChat(item.id);
+                    closeSidebar();
+                  }}
+                >
+                  <span className="history-title">{item.title}</span>
+                </button>
+
+                <div className="history-menu-container">
+                  <button
+                    type="button"
+                    className="history-more-btn"
+                    aria-label={`Opções do chat ${item.title}`}
+                    aria-expanded={isMenuOpen}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setOpenMenuId((prev) => (prev === item.id ? null : item.id));
+                    }}
+                  >
+                    ⋮
+                  </button>
+
+                  {isMenuOpen && (
+                    <div className="history-dropdown" role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="history-delete-btn"
+                        onClick={(event) => deleteChat(item.id, event)}
+                      >
+                        Apagar chat
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
 
         <div className="side-label">SUGESTÕES</div>
