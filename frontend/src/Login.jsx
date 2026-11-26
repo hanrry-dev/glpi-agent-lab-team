@@ -1,11 +1,13 @@
 
 import { useRef, useState } from "react";
 import { IconEye, IconEyeOff } from "./Icons";
+import ThemeToggle from "./ThemeToggle";
 import "./Login.css";
 
-const API_URL = "http://localhost:3000/api/auth";
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+const API_URL = `${API_BASE_URL}/api/auth`;
 
-export default function Login({ onLogin }) {
+export default function Login({ onLogin, theme, onToggleTheme }) {
   const [mode, setMode] = useState("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -40,17 +42,7 @@ export default function Login({ onLogin }) {
       return;
     }
 
-    const MOCK_USER = "admin";
-    const MOCK_PASS = "123456";
 
-    if (mode === "login") {
-      if (normalizedUsername === MOCK_USER && password === MOCK_PASS) {
-        onLogin(normalizedUsername, "fake-jwt-token-provisorio");
-        return;
-      } else {
-        setError("Usuário ou senha incorretos.");
-      }
-    }
 
     if (mode === "register") {
       if (normalizedUsername.length < 3) {
@@ -92,7 +84,7 @@ export default function Login({ onLogin }) {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.error || "Não foi possível concluir a operação.");
+        setError(data.error || data.detail || "Não foi possível concluir a operação.");
         return;
       }
 
@@ -119,6 +111,13 @@ export default function Login({ onLogin }) {
   return (
     <main className="login-page">
       <section className="login-card">
+        {onToggleTheme && (
+          <div className="login-card-topbar">
+            <span className="login-badge-env">GLPILoto</span>
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} size="sm" />
+          </div>
+        )}
+
         <div className="login-brand">
           <div className="login-logo">G</div>
           <h1>
