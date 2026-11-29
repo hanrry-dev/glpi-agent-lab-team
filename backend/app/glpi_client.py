@@ -115,7 +115,7 @@ async def get_token(force_refresh=False):
         })
 
 
-async def glpi_request(path, retry=True):
+async def glpi_request(path, method="GET", json_body=None, retry=True):
     global cached_token, token_expires_at
 
     token = await get_token()
@@ -124,8 +124,10 @@ async def glpi_request(path, retry=True):
         async with httpx.AsyncClient(
             timeout=get_timeout()
         ) as client:
-            response = await client.get(
+            response = await client.request(
+                method,
                 f"{GLPI_BASE_URL}/api.php/v2{path}",
+                json=json_body,
                 headers={
                     "Authorization": f"Bearer {token}",
                     "Accept": "application/json",
@@ -140,7 +142,12 @@ async def glpi_request(path, retry=True):
         cached_token = None
         token_expires_at = 0
         await get_token(force_refresh=True)
-        return await glpi_request(path, retry=False)
+        return await glpi_request(
+            path,
+            method=method,
+            json_body=json_body,
+            retry=False,
+        )
 
     if (
         response.status_code >= 400
@@ -152,13 +159,16 @@ async def glpi_request(path, retry=True):
             response.status_code,
         )
 
-    try:
-        data = response.json()
-    except ValueError as exc:
-        raise GLPIError(
-            "O GLPI retornou uma resposta JSON inválida.",
-            response.status_code,
-        ) from exc
+    if response.status_code == 204 or not response.content:
+        data = {}
+    else:
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise GLPIError(
+                "O GLPI retornou uma resposta JSON inválida.",
+                response.status_code,
+            ) from exc
 
     return {
         "data": data,
@@ -172,4 +182,104 @@ async def list_tickets(start=0, limit=20):
 
     return await glpi_request(
         f"/Assistance/Ticket?start={safe_start}&limit={safe_limit}"
+    )
+
+
+def _resource_id(value, resource):
+    try:
+        resource_id = int(value)
+    except (TypeError, ValueError) as exc:
+        raise GLPIError(f"ID de {resource} inválido.") from exc
+
+    if resource_id < 1:
+        raise GLPIError(f"ID de {resource} inválido.")
+    return resource_id
+
+
+async def get_session():
+    return await glpi_request("/session")
+
+
+async def get_ticket(ticket_id):
+    safe_id = _resource_id(ticket_id, "chamado")
+    return await glpi_request(f"/Assistance/Ticket/{safe_id}")
+
+
+async def get_ticket_timeline(ticket_id):
+    safe_id = _resource_id(ticket_id, "chamado")
+    return await glpi_request(
+        f"/Assistance/Ticket/{safe_id}/Timeline"
+    )
+
+
+async def list_articles(start=0, limit=20):
+    safe_start = max(0, int(start))
+    safe_limit = min(100, max(1, int(limit)))
+
+    return await glpi_request(
+        f"/Knowledgebase/Article?start={safe_start}&limit={safe_limit}"
+    )
+
+
+async def get_article(article_id):
+    safe_id = _resource_id(article_id, "artigo")
+    return await glpi_request(f"/Knowledgebase/Article/{safe_id}")
+
+
+async def list_categories():
+    categories = []
+    start = 0
+    limit = 100
+
+    while True:
+        result = await glpi_request(
+            f"/Dropdowns/ITILCategory?start={start}&limit={limit}"
+        )
+        batch = result["data"]
+
+        if not isinstance(batch, list):
+            raise GLPIError(
+                "A API do GLPI retornou uma lista de categorias inválida."
+            )
+
+        for category in batch:
+            if not isinstance(category, dict):
+                continue
+
+            category_id = category.get("id")
+            name = category.get("completename") or category.get("name")
+
+            if category_id is not None and name:
+                categories.append({
+                    "id": category_id,
+                    "name": name,
+                })
+
+        content_range = result.get("contentRange") or ""
+        total_match = content_range.rsplit("/", 1)
+
+        if len(total_match) != 2 or not total_match[1].isdigit():
+            if len(batch) < limit:
+                break
+        elif start + len(batch) >= int(total_match[1]):
+            break
+
+        if not batch:
+            break
+
+        start += len(batch)
+
+    return categories
+
+
+async def create_ticket(name, content, category_id, urgency):
+    return await glpi_request(
+        "/Assistance/Ticket",
+        method="POST",
+        json_body={
+            "name": name,
+            "content": content,
+            "category": {"id": category_id},
+            "urgency": urgency,
+        },
     )
