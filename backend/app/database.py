@@ -1,14 +1,19 @@
 
+import os
 import sqlite3
 from pathlib import Path
 
 # Caminho do banco de dados SQLite
-DB_PATH = Path(__file__).resolve().parent.parent / "glpiloto.db"
+DB_PATH = Path(
+    os.getenv("GLPILOTO_DB_PATH")
+    or Path(__file__).resolve().parent.parent / "glpiloto.db"
+)
 
 
 def get_connection():
     """Cria uma conexão com o banco SQLite."""
 
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(DB_PATH)
 
     # Permite acessar as colunas pelo nome

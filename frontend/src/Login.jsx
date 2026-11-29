@@ -1,13 +1,14 @@
 
 import { useRef, useState } from "react";
 import { IconEye, IconEyeOff } from "./Icons";
-import ThemeToggle from "./ThemeToggle";
 import "./Login.css";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:3000"
+).replace(/\/+$/, "");
 const API_URL = `${API_BASE_URL}/api/auth`;
 
-export default function Login({ onLogin, theme, onToggleTheme }) {
+export default function Login({ onLogin }) {
   const [mode, setMode] = useState("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -41,8 +42,6 @@ export default function Login({ onLogin, theme, onToggleTheme }) {
       (normalizedUsername ? passwordRef : usernameRef).current?.focus();
       return;
     }
-
-
 
     if (mode === "register") {
       if (normalizedUsername.length < 3) {
@@ -84,7 +83,7 @@ export default function Login({ onLogin, theme, onToggleTheme }) {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.error || data.detail || "Não foi possível concluir a operação.");
+        setError(data.error || "Não foi possível concluir a operação.");
         return;
       }
 
@@ -99,7 +98,7 @@ export default function Login({ onLogin, theme, onToggleTheme }) {
       onLogin(data.user.username, data.token);
     } catch {
       setError(
-        "Não foi possível conectar à API. Verifique se o backend está rodando na porta 3000."
+        "Não foi possível conectar à API. Verifique se o backend está em execução e se a URL configurada está correta."
       );
     } finally {
       setLoading(false);
@@ -111,13 +110,6 @@ export default function Login({ onLogin, theme, onToggleTheme }) {
   return (
     <main className="login-page">
       <section className="login-card">
-        {onToggleTheme && (
-          <div className="login-card-topbar">
-            <span className="login-badge-env">GLPILoto</span>
-            <ThemeToggle theme={theme} onToggle={onToggleTheme} size="sm" />
-          </div>
-        )}
-
         <div className="login-brand">
           <div className="login-logo">G</div>
           <h1>

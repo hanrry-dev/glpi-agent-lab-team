@@ -9,78 +9,31 @@ import {
   IconPlus,
   IconSearch,
   IconSend,
-  IconSun,
-  IconMoon,
-  IconCheck,
 } from "./Icons";
 import "./App.css";
 import Login from "./Login";
-import MarkdownRenderer from "./MarkdownRenderer";
-import TicketDetails from "./TicketDetails";
-import ThemeToggle from "./ThemeToggle";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 const suggestions = [
   { Icon: IconList, text: "Quantos chamados estão abertos?" },
-  { Icon: IconSearch, text: "Listar chamados com detalhes" },
   { Icon: IconSearch, text: "Como redefinir a senha do e-mail?" },
   { Icon: IconPlus, text: "Quero abrir um chamado" },
 ];
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 const welcomeMessage = {
   role: "assistant",
   type: "welcome",
   text: "Olá! Sou o GLPILoto, seu assistente de suporte de TI.",
   detail:
-    "Posso ajudar com procedimentos, consultas de chamados em tempo real e abertura de solicitações.",
+    "Consulte chamados com IA ou abra uma solicitação manualmente.",
 };
 
-const mockChatHistory = [
-  {
-    id: "1",
-    title: "Consulta de Chamados",
-    messages: [
-      { role: "user", text: "Quantos chamados estão abertos?" },
-      {
-        role: "assistant",
-        type: "stats",
-        title: "Resumo real dos chamados",
-        description: "Dados consultados no GLPI.",
-        stats: [
-          { label: "Abertos", value: "3" },
-          { label: "Em atendimento", value: "1" },
-          { label: "Resolvidos/fechados", value: "5" },
-        ],
-        source: "Dados reais do GLPI",
-      },
-    ],
-  },
-  {
-    id: "2",
-    title: "Troca de senha de e-mail",
-    messages: [
-      { role: "user", text: "Como redefinir a senha do e-mail?" },
-      {
-        role: "assistant",
-        type: "article",
-        title: "Como redefinir a senha do e-mail",
-        markdown: `### Passo a passo para recuperação de senha
-
-1. Acesse o **portal de recuperação de senha** da sua organização.
-2. Informe seu **e-mail corporativo** completo.
-3. Siga as instruções enviadas para o seu método de recuperação de segurança.
-4. Caso tenha dificuldades, abra um chamado com a categoria **E-mail**.`,
-        source: "Artigo — Base de Conhecimento",
-      },
-    ],
-  },
-];
-
 const initialTicket = {
-  title: "Acesso ao e-mail corporativo",
-  category: "Software",
-  description: "Não consigo acessar minha conta de e-mail corporativo.",
+  title: "",
+  categoryId: "",
+  description: "",
   urgency: "Média",
 };
 
@@ -92,89 +45,33 @@ function normalizeText(value = "") {
     .toLowerCase();
 }
 
-function getAnswer(message) {
+function isTicketRequest(message) {
   const text = normalizeText(message);
-
-  if (text.includes("senha") || text.includes("redefinir")) {
-    return {
-      type: "article",
-      title: "Como redefinir a senha do e-mail",
-      markdown: `### Procedimento de Redefinição de Senha
-
-1. Acesse o portal corporativo de autoatendimento.
-2. Digite seu **usuário ou e-mail institucional**.
-3. Confirme o código de verificação enviado por SMS ou app autenticador.
-4. Crie uma nova senha forte (mínimo de 8 caracteres, maiúsculas e números).
-5. Se persistir a dificuldade, solicite suporte à equipe de TI abrindo um chamado.`,
-      source: "Base de Conhecimento de TI",
-    };
-  }
-
-  if (text.includes("cancelar")) {
-    return {
-      type: "notice",
-      title: "Abertura cancelada",
-      description: "A criação do chamado foi cancelada com sucesso.",
-    };
-  }
-
-  if (
+  return (
     text.includes("abrir chamado") ||
+    text.includes("abrir um chamado") ||
     text.includes("criar chamado") ||
-    text.includes("novo chamado") ||
-    text.includes("abrir um chamado")
-  ) {
-    return {
-      type: "ticket",
-      title: "Novo chamado de suporte",
-      description: "Preencha os dados abaixo para registrar sua solicitação no sistema.",
-    };
-  }
-
-  return {
-    type: "fallback",
-    title: "Como posso ajudar?",
-    markdown:
-      "Ainda não encontrei uma resposta exata para sua solicitação. Você pode experimentar uma das **sugestões rápidas** ou me pedir para **consultar chamados** ou **abrir um chamado**.",
-  };
+    text.includes("criar um chamado") ||
+    text.includes("novo chamado")
+  );
 }
 
 function App() {
-  // Persistência de tema (Dark / Light)
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem("glpiloto_theme") || "dark";
-  });
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [username, setUsername] = useState("");
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sendingTicket, setSendingTicket] = useState(false);
+  const [ticketCategories, setTicketCategories] = useState([]);
+  const [ticketError, setTicketError] = useState("");
 
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("glpiloto_theme", theme);
-  }, [theme]);
-
-  function toggleTheme() {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-  }
-
-  // Persistência de sessão (usuário e token)
-  const [token, setToken] = useState(() => {
-    return localStorage.getItem("glpiloto_token") || "";
-  });
-  const [username, setUsername] = useState(() => {
-    return localStorage.getItem("glpiloto_user") || "";
-  });
-  const [loggedIn, setLoggedIn] = useState(() => {
-    return Boolean(localStorage.getItem("glpiloto_token"));
-  });
-
-  const [loadingTickets, setLoadingTickets] = useState(false);
-  const [submittingTicket, setSubmittingTicket] = useState(false);
-  const [glpiError, setGlpiError] = useState("");
-
-  const [chatHistory, setChatHistory] = useState(mockChatHistory);
-  const [activeChatId, setActiveChatId] = useState(null);
+  const [chatHistory, setChatHistory] = useState([]);
+  const [activeChatId, setActiveChatId] = useState(null); 
   const [messages, setMessages] = useState([welcomeMessage]);
 
   const [input, setInput] = useState("");
   const [ticket, setTicket] = useState(initialTicket);
+  const [confirmed, setConfirmed] = useState(false);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const panelRef = useRef(null);
@@ -182,15 +79,15 @@ function App() {
   const menuButtonRef = useRef(null);
   const closeButtonRef = useRef(null);
 
-  // Rola até a última mensagem
+  // Rola até a última mensagem sempre que a conversa muda (ou o indicador aparece).
   useEffect(() => {
     const panel = panelRef.current;
     if (!panel) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     panel.scrollTo({ top: panel.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
-  }, [messages, loadingTickets]);
+  }, [messages, busy]);
 
-  // Menu lateral acessível
+  // Menu lateral no celular: foco vai para dentro ao abrir; Esc fecha e devolve o foco ao botão.
   useEffect(() => {
     if (!sidebarOpen) return;
     closeButtonRef.current?.focus();
@@ -210,155 +107,23 @@ function App() {
   }
 
   function focusInput() {
+    // Em telas de toque, focar o campo abriria o teclado a cada resposta.
     if (window.matchMedia("(pointer: fine)").matches) {
       inputRef.current?.focus();
     }
   }
 
   function handleLogin(user, authToken) {
-    localStorage.setItem("glpiloto_token", authToken);
-    localStorage.setItem("glpiloto_user", user);
     setUsername(user);
     setToken(authToken);
     setLoggedIn(true);
-    setGlpiError("");
   }
 
   function handleLogout() {
-    localStorage.removeItem("glpiloto_token");
-    localStorage.removeItem("glpiloto_user");
     setLoggedIn(false);
     setUsername("");
     setToken("");
-    setGlpiError("");
     resetChat();
-  }
-
-  // Consulta de chamados no GLPI com suporte a paginação
-  async function fetchGlpiTickets() {
-    setLoadingTickets(true);
-    setGlpiError("");
-
-    try {
-      const allTickets = [];
-      const limit = 100;
-      let start = 0;
-      let total = null;
-
-      while (total === null || start < total) {
-        const response = await fetch(
-          `${API_BASE_URL}/api/glpi/tickets?start=${start}&limit=${limit}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        if (response.status === 401) {
-          handleLogout();
-          throw new Error("Sua sessão expirou. Faça login novamente.");
-        }
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(result.error || result.detail || "Falha ao consultar o GLPI.");
-        }
-
-        const batch = Array.isArray(result.tickets) ? result.tickets : [];
-        allTickets.push(...batch);
-
-        const match = String(result.contentRange || "").match(/\/(\d+)$/);
-        if (match) {
-          total = Number(match[1]);
-        } else if (batch.length < limit) {
-          break;
-        }
-
-        if (batch.length === 0) break;
-        start += batch.length;
-      }
-
-      return allTickets;
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Não foi possível consultar o GLPI.";
-      setGlpiError(message);
-      return { error: message };
-    } finally {
-      setLoadingTickets(false);
-    }
-  }
-
-  // Criação real de chamado conectada ao backend
-  async function handleCreateTicket() {
-    if (!ticket.title.trim() || !ticket.description.trim()) {
-      alert("Por favor, preencha o título e a descrição do chamado.");
-      return;
-    }
-
-    setSubmittingTicket(true);
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/tickets`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(ticket),
-      });
-
-      if (response.status === 401) {
-        handleLogout();
-        throw new Error("Sua sessão expirou. Faça login novamente.");
-      }
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || data.detail || "Erro ao registrar chamado no backend.");
-      }
-
-      const created = data.ticket || {};
-      const ticketId = created.id ? `#${created.id}` : "registrado";
-
-      // Adiciona mensagem de confirmação com suporte a Markdown
-      setMessages((current) => [
-        ...current,
-        {
-          role: "assistant",
-          type: "ticket_success",
-          markdown: `### ✅ Chamado ${ticketId} aberto com sucesso!
-
-- **Título:** ${created.title || ticket.title}
-- **Categoria:** ${created.category || ticket.category}
-- **Urgência:** ${created.urgency || ticket.urgency}
-- **Status:** Aberto
-- **Horário:** ${new Date().toLocaleTimeString()}
-
-Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em contato em breve.`,
-        },
-      ]);
-
-      // Reseta o formulário
-      setTicket({ ...initialTicket });
-    } catch (error) {
-      const msg =
-        error instanceof Error ? error.message : "Falha ao enviar chamado para o backend.";
-      setMessages((current) => [
-        ...current,
-        {
-          role: "assistant",
-          type: "notice",
-          title: "Erro ao criar chamado",
-          description: msg,
-        },
-      ]);
-    } finally {
-      setSubmittingTicket(false);
-    }
   }
 
   async function sendMessage(value = input) {
@@ -368,131 +133,134 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
 
   async function processMessage(value) {
     const question = value.trim();
-    if (!question || loadingTickets) return;
+
+    if (!question || busy) return;
 
     setInput("");
 
-    const newMessagesUser = [...messages, { role: "user", text: question }];
-    setMessages(newMessagesUser);
+    const newMessages = [
+      ...messages,
+      { role: "user", text: question },
+    ];
+    setMessages(newMessages);
 
-    const normalized = normalizeText(question);
+    if (isTicketRequest(question)) {
+      setBusy(true);
+      setTicketError("");
 
-    const asksDetailedList =
-      normalized.includes("listar chamados") ||
-      normalized.includes("mostrar chamados") ||
-      normalized.includes("ver chamados") ||
-      normalized.includes("detalhes dos chamados") ||
-      normalized.includes("detalhamento") ||
-      normalized.includes("tabela de chamados");
-
-    const asksResolved = /\b(resolvid|fechad|solucionad)/.test(normalized);
-    const asksInService = /\b(em atendimento|em andamento|em tratamento)\b/.test(normalized);
-    const asksOpen = /\b(aberto|aberta|abertos|abertas|pendente|pendentes)\b/.test(normalized);
-
-    const asksForStats =
-      asksDetailedList ||
-      asksResolved ||
-      asksInService ||
-      asksOpen ||
-      normalized.includes("quantos chamados") ||
-      normalized.includes("quantidade de chamados") ||
-      normalized.includes("estatistica") ||
-      normalized.includes("estatisticas") ||
-      normalized.includes("resumo dos chamados");
-
-    if (asksForStats) {
-      const tickets = await fetchGlpiTickets();
-
-      let updatedMessages = [...newMessagesUser];
-
-      if (!Array.isArray(tickets)) {
-        updatedMessages.push({
-          role: "assistant",
-          type: "notice",
-          title: "Não foi possível consultar o GLPI",
-          description:
-            tickets?.error ||
-            "Verifique se o backend está rodando e se sua sessão continua válida.",
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/glpi/categories`, {
+          headers: { Authorization: `Bearer ${token}` },
         });
-        setMessages(updatedMessages);
-        return;
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.detail || "Não foi possível carregar as categorias.");
+        }
+
+        if (!Array.isArray(result.categories)) {
+          throw new Error("O backend retornou categorias inválidas.");
+        }
+        if (result.categories.length === 0) {
+          throw new Error("O GLPI não possui categorias disponíveis.");
+        }
+
+        setTicketCategories(result.categories);
+        setTicket({ ...initialTicket });
+        setConfirmed(false);
+        setMessages([
+          ...newMessages,
+          {
+            role: "assistant",
+            type: "ticket",
+            title: "Abrir chamado no GLPI",
+            description: "Preencha os dados e confirme o envio.",
+          },
+        ]);
+      } catch (error) {
+        setMessages([
+          ...newMessages,
+          {
+            role: "assistant",
+            type: "notice",
+            title: "Não foi possível abrir o formulário",
+            description:
+              error instanceof Error
+                ? error.message
+                : "Falha ao carregar as categorias do GLPI.",
+          },
+        ]);
+      } finally {
+        setBusy(false);
       }
-
-      // Se o usuário pediu a lista detalhada diretamente
-      if (asksDetailedList) {
-        updatedMessages.push({
-          role: "assistant",
-          type: "tickets_detail",
-          title: "Detalhamento dos Chamados",
-          tickets,
-          source: "Dados reais do GLPI",
-        });
-        setMessages(updatedMessages);
-        return;
-      }
-
-      // Estatísticas resumidas
-      const getStatus = (item) =>
-        normalizeText(typeof item.status === "object" ? item.status?.name : item.status);
-
-      const isClosed = (s) => s.includes("fech") || s.includes("resolv") || s.includes("solucion");
-      const isInService = (s) => s.includes("atend") || s.includes("andam") || s.includes("tratam");
-
-      const openCount = tickets.filter((t) => !isClosed(getStatus(t)) && !isInService(getStatus(t))).length;
-      const inServiceCount = tickets.filter((t) => isInService(getStatus(t))).length;
-      const resolvedOrClosedCount = tickets.filter((t) => isClosed(getStatus(t))).length;
-
-      let title = "Resumo dos chamados";
-      let stats = [
-        { label: "Abertos", value: String(openCount) },
-        { label: "Em atendimento", value: String(inServiceCount) },
-        { label: "Resolvidos/fechados", value: String(resolvedOrClosedCount) },
-      ];
-
-      if (asksResolved) {
-        title = "Chamados resolvidos/fechados";
-        stats = [{ label: "Resolvidos/fechados", value: String(resolvedOrClosedCount) }];
-      } else if (asksInService) {
-        title = "Chamados em atendimento";
-        stats = [{ label: "Em atendimento", value: String(inServiceCount) }];
-      } else if (asksOpen) {
-        title = "Chamados abertos";
-        stats = [{ label: "Abertos", value: String(openCount) }];
-      }
-
-      updatedMessages.push({
-        role: "assistant",
-        type: "stats",
-        title,
-        description: `Dados consultados na API do GLPI. Total: ${tickets.length} chamados.`,
-        stats,
-        tickets, // Armazena a lista para expansão sob demanda
-        source: "Dados reais do GLPI",
-      });
-
-      setMessages(updatedMessages);
       return;
     }
 
-    const answer = getAnswer(question);
-    const updatedMessages = [...newMessagesUser, { role: "assistant", ...answer }];
-    setMessages(updatedMessages);
+    setBusy(true);
+    try {
+      const history = messages
+        .filter((item) => item.role === "user" || item.type === "response")
+        .slice(-10)
+        .map((item) => ({
+          role: item.role,
+          content: item.text,
+        }));
+      const response = await fetch(`${API_BASE_URL}/api/ai/chat`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ message: question, history }),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.detail || "Não foi possível consultar a IA.");
+      }
+
+      if (typeof result.response !== "string" || !result.response.trim()) {
+        throw new Error("A IA retornou uma resposta inválida.");
+      }
+
+      setMessages([
+        ...newMessages,
+        { role: "assistant", type: "response", text: result.response },
+      ]);
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Não foi possível consultar a IA.";
+      setMessages([
+        ...newMessages,
+        {
+          role: "assistant",
+          type: "notice",
+          title: "Falha na solicitação",
+          description: message,
+        },
+      ]);
+    } finally {
+      setBusy(false);
+    }
   }
 
   function resetChat() {
     const newChatId = String(Date.now());
-    const newHistoryItem = {
-      id: newChatId,
+    const newHistoryItem = { 
+      id: newChatId, 
       title: "Nova conversa",
-      messages: [welcomeMessage],
+      messages: [welcomeMessage] 
     };
-
+    
     setChatHistory([newHistoryItem, ...chatHistory]);
     setActiveChatId(newChatId);
     setMessages([welcomeMessage]);
+    setConfirmed(false);
     setTicket({ ...initialTicket });
     setInput("");
-    setGlpiError("");
+    setTicketError("");
   }
 
   function selectChat(id) {
@@ -500,12 +268,75 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
     if (selected) {
       setActiveChatId(id);
       setMessages(selected.messages);
-      setGlpiError("");
+      setConfirmed(false);
     }
   }
 
+  async function confirmTicket() {
+    if (confirmed || sendingTicket) return;
+
+    setSendingTicket(true);
+    setTicketError("");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/glpi/tickets`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title: ticket.title,
+          description: ticket.description,
+          category_id: Number(ticket.categoryId),
+          urgency: ticket.urgency,
+        }),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.detail || "Não foi possível criar o chamado.");
+      }
+
+      setConfirmed(true);
+      const ticketId = result.ticket?.id;
+      setMessages((current) => [
+        ...current,
+        {
+          role: "assistant",
+          type: "notice",
+          title: "Chamado enviado ao GLPI",
+          description: ticketId
+            ? `Chamado #${ticketId} criado com sucesso.`
+            : "Chamado criado com sucesso.",
+        },
+      ]);
+    } catch (error) {
+      setTicketError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível criar o chamado."
+      );
+    } finally {
+      setSendingTicket(false);
+    }
+  }
+
+  function cancelTicket() {
+    setMessages((current) => [
+      ...current.filter((item) => item.type !== "ticket"),
+      {
+        role: "assistant",
+        type: "notice",
+        title: "Abertura cancelada",
+        description: "Nenhum chamado foi enviado ao GLPI.",
+      },
+    ]);
+    setTicket({ ...initialTicket });
+  }
+
   if (!loggedIn) {
-    return <Login onLogin={handleLogin} theme={theme} onToggleTheme={toggleTheme} />;
+    return <Login onLogin={handleLogin} />;
   }
 
   return (
@@ -516,9 +347,7 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
         aria-label="Menu lateral"
       >
         <div className="brand">
-          <div className="brand-icon" aria-hidden="true">
-            G
-          </div>
+          <div className="brand-icon" aria-hidden="true">G</div>
 
           <div>
             <strong>
@@ -550,7 +379,7 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
 
         <div className="demo-badge">
           <span className="status-dot" />
-          GLPI Integrado
+          Integração GLPI
         </div>
 
         <div className="side-label">HISTÓRICO DE CHATS</div>
@@ -582,7 +411,7 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
                 sendMessage(item.text);
                 closeSidebar();
               }}
-              disabled={loadingTickets}
+              disabled={busy}
             >
               <span className="suggestion-icon">
                 <item.Icon size={16} />
@@ -599,7 +428,7 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
 
           <div className="profile-text">
             <strong>{username}</strong>
-            <small>Conectado</small>
+            <small>Usuário conectado</small>
           </div>
 
           <span className="online-dot" />
@@ -639,44 +468,40 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
             <div className="breadcrumb">
               Workspace <span>/</span> Assistente
             </div>
+
             <h1>Assistente virtual</h1>
           </div>
 
-          <div className="topbar-actions">
-            {/* Alternador de Tema Elegante e Animado */}
-            <ThemeToggle theme={theme} onToggle={toggleTheme} />
-
-            <div className="connection-status">
-              <span className="status-dot" />
-              <span className="status-text">
-                {loadingTickets ? "Consultando GLPI..." : "Backend conectado"}
-              </span>
-            </div>
+          <div className="connection-status">
+            <span className="status-dot" />
+            <span className="status-text">
+              {busy ? "Processando solicitação..." : "Assistente conectado"}
+            </span>
           </div>
         </header>
 
-        {glpiError && (
-          <div className="demo-banner" role="alert">
-            <span className="banner-icon">
-              <IconAlert size={18} />
-            </span>
-            <div>
-              <strong>Atenção</strong>
-              <p>{glpiError}</p>
-            </div>
+        <div className="demo-banner">
+          <span className="banner-icon"><IconInfo size={18} /></span>
+
+          <div>
+            <strong>IA para consultas e abertura manual</strong>
+            <p>
+              A IA consulta dados do GLPI. A criação de chamados é feita pelo
+              formulário e confirmada por você.
+            </p>
           </div>
-        )}
+        </div>
 
         <div className="conversation" aria-live="polite">
           {messages.map((message, index) => (
             <div
-              className={`message-row ${message.role === "user" ? "user-row" : ""}`}
+              className={`message-row ${
+                message.role === "user" ? "user-row" : ""
+              }`}
               key={index}
             >
               {message.role === "assistant" && (
-                <div className="bot-avatar" aria-hidden="true">
-                  G
-                </div>
+                <div className="bot-avatar" aria-hidden="true">G</div>
               )}
 
               <div className="message-content">
@@ -695,14 +520,16 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
                         <h2>{message.text}</h2>
                         <p>{message.detail}</p>
 
-                        <div className="welcome-hint">Como posso ajudar você hoje?</div>
+                        <div className="welcome-hint">
+                          Como posso ajudar você hoje?
+                        </div>
 
                         <div className="inline-suggestions">
                           {suggestions.map((item) => (
                             <button
                               key={item.text}
                               onClick={() => sendMessage(item.text)}
-                              disabled={loadingTickets}
+                              disabled={busy}
                             >
                               <item.Icon size={15} /> {item.text}
                             </button>
@@ -711,84 +538,29 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
                       </>
                     )}
 
-                    {/* Resposta de Estatísticas com opção de abrir Detalhamento */}
-                    {message.type === "stats" && (
-                      <>
-                        <h3>{message.title}</h3>
-                        <p>{message.description}</p>
+                    {message.type === "response" && <p>{message.text}</p>}
 
-                        <div className="stats-grid">
-                          {message.stats.map((stat) => (
-                            <div className="stat-card" key={stat.label}>
-                              <strong>{stat.value}</strong>
-                              <span>{stat.label}</span>
-                            </div>
-                          ))}
-                        </div>
-
-                        {/* Detalhamento e Filtro de Chamados Reais */}
-                        {message.tickets && message.tickets.length > 0 && (
-                          <div className="stats-details-wrap">
-                            <TicketDetails tickets={message.tickets} />
-                          </div>
-                        )}
-
-                        <div className="source-chip">
-                          <IconList size={14} /> {message.source}
-                        </div>
-                      </>
-                    )}
-
-                    {/* Exibição direta da Lista Detalhada com Filtro */}
-                    {message.type === "tickets_detail" && (
-                      <>
-                        <h3>{message.title}</h3>
-                        <TicketDetails tickets={message.tickets} />
-                        <div className="source-chip">
-                          <IconList size={14} /> {message.source}
-                        </div>
-                      </>
-                    )}
-
-                    {/* Artigos com Markdown */}
-                    {message.type === "article" && (
-                      <>
-                        <h3>{message.title}</h3>
-                        {message.markdown ? (
-                          <MarkdownRenderer content={message.markdown} />
-                        ) : (
-                          message.steps && (
-                            <ol className="steps-list">
-                              {message.steps.map((step) => (
-                                <li key={step}>{step}</li>
-                              ))}
-                            </ol>
-                          )
-                        )}
-                        <div className="source-chip">
-                          <IconList size={14} /> {message.source}
-                        </div>
-                      </>
-                    )}
-
-                    {/* Sucesso na criação de chamado com Markdown */}
-                    {message.type === "ticket_success" && (
-                      <MarkdownRenderer content={message.markdown} />
-                    )}
-
-                    {/* Formulário de Criação Real de Chamado */}
                     {message.type === "ticket" && (
                       <>
                         <h3>{message.title}</h3>
                         <p>{message.description}</p>
 
-                        <div className="ticket-preview">
-                          <label htmlFor={`ticket-title-${index}`}>Título</label>
+                        <form
+                          className="ticket-preview"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            confirmTicket();
+                          }}
+                        >
+                          <label htmlFor={`ticket-title-${index}`}>
+                            Título
+                          </label>
+
                           <input
                             id={`ticket-title-${index}`}
                             value={ticket.title}
-                            placeholder="Ex: Problema com teclado"
-                            disabled={submittingTicket}
+                            maxLength={200}
+                            required
                             onChange={(event) =>
                               setTicket({
                                 ...ticket,
@@ -797,31 +569,38 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
                             }
                           />
 
-                          <label htmlFor={`ticket-category-${index}`}>Categoria</label>
+                          <label htmlFor={`ticket-category-${index}`}>
+                            Categoria
+                          </label>
+
                           <select
                             id={`ticket-category-${index}`}
-                            value={ticket.category}
-                            disabled={submittingTicket}
+                            value={ticket.categoryId}
+                            required
                             onChange={(event) =>
                               setTicket({
                                 ...ticket,
-                                category: event.target.value,
+                                categoryId: event.target.value,
                               })
                             }
                           >
-                            <option>Software</option>
-                            <option>Hardware</option>
-                            <option>Rede</option>
-                            <option>E-mail</option>
-                            <option>Acessos e Permissões</option>
+                            <option value="">Selecione uma categoria</option>
+                            {ticketCategories.map((category) => (
+                              <option key={category.id} value={category.id}>
+                                {category.name}
+                              </option>
+                            ))}
                           </select>
 
-                          <label htmlFor={`ticket-description-${index}`}>Descrição detalhada</label>
+                          <label htmlFor={`ticket-description-${index}`}>
+                            Descrição
+                          </label>
+
                           <textarea
                             id={`ticket-description-${index}`}
                             value={ticket.description}
-                            placeholder="Descreva o problema de forma clara..."
-                            disabled={submittingTicket}
+                            maxLength={10000}
+                            required
                             onChange={(event) =>
                               setTicket({
                                 ...ticket,
@@ -830,11 +609,13 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
                             }
                           />
 
-                          <label htmlFor={`ticket-urgency-${index}`}>Urgência</label>
+                          <label htmlFor={`ticket-urgency-${index}`}>
+                            Urgência
+                          </label>
+
                           <select
                             id={`ticket-urgency-${index}`}
                             value={ticket.urgency}
-                            disabled={submittingTicket}
                             onChange={(event) =>
                               setTicket({
                                 ...ticket,
@@ -851,29 +632,39 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
                             <button
                               type="button"
                               className="cancel-button"
-                              disabled={submittingTicket}
-                              onClick={() => sendMessage("Quero cancelar a abertura do chamado")}
+                              onClick={cancelTicket}
+                              disabled={sendingTicket}
                             >
                               Cancelar
                             </button>
 
                             <button
-                              type="button"
+                              type="submit"
                               className="confirm-button"
-                              disabled={submittingTicket}
-                              onClick={handleCreateTicket}
+                              disabled={
+                                confirmed ||
+                                sendingTicket ||
+                                !ticketCategories.length
+                              }
                             >
-                              {submittingTicket ? "Enviando chamado..." : "Confirmar e Abrir Chamado"}
+                              {sendingTicket
+                                ? "Enviando..."
+                                : confirmed
+                                  ? "Chamado enviado"
+                                  : "Enviar ao GLPI"}
                             </button>
                           </div>
-                        </div>
-                      </>
-                    )}
+                          </form>
 
-                    {message.type === "fallback" && (
-                      <>
-                        <h3>{message.title}</h3>
-                        <MarkdownRenderer content={message.markdown} />
+                          {ticketError && (
+                            <small className="ticket-error" role="alert">
+                              <IconAlert size={14} /> {ticketError}
+                            </small>
+                          )}
+
+                          <small className="ticket-note">
+                            O usuário conectado será identificado na descrição.
+                          </small>
                       </>
                     )}
 
@@ -889,22 +680,18 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
             </div>
           ))}
 
-          {loadingTickets && (
+          {busy && (
             <div className="message-row">
-              <div className="bot-avatar" aria-hidden="true">
-                G
-              </div>
+              <div className="bot-avatar" aria-hidden="true">G</div>
               <div className="message-content">
                 <div className="message-author">
                   GLPILoto <span>Assistente</span>
                 </div>
                 <div className="typing" role="status">
                   <span className="typing-dots" aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
+                    <i /><i /><i />
                   </span>
-                  <span>Consultando chamados no GLPI…</span>
+                  <span>Processando com o assistente…</span>
                 </div>
               </div>
             </div>
@@ -924,10 +711,12 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
               value={input}
               onChange={(event) => setInput(event.target.value)}
               placeholder={
-                loadingTickets ? "Consultando chamados..." : "Pergunte algo ou peça para abrir um chamado..."
+                busy
+                  ? "Aguarde..."
+                  : "Pergunte algo ao GLPILoto..."
               }
               aria-label="Mensagem para o GLPILoto"
-              aria-busy={loadingTickets}
+              aria-busy={busy}
             />
 
             <span className="input-shortcut" aria-hidden="true">
@@ -938,13 +727,16 @@ Sua solicitação foi registrada no sistema. Nossa equipe técnica entrará em c
               className="send-button"
               type="submit"
               aria-label="Enviar mensagem"
-              disabled={loadingTickets || !input.trim()}
+              disabled={busy}
             >
               <IconSend size={20} />
             </button>
           </div>
 
-          <p>O GLPILoto consulta dados em tempo real. Confira as informações antes de agir.</p>
+          <p>
+            O GLPILoto pode cometer erros. Confira as informações antes de
+            agir.
+          </p>
         </form>
       </main>
     </div>
